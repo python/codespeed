@@ -61,6 +61,10 @@
     });
     applyTheme(resolveTheme());
 
+    // Only the fastest and slowest few benchmarks fit; the rest collapse into a gap
+    var narrow = window.matchMedia('(max-width: 760px)');
+    var plotData = null;
+
     function renderplot(data) {
         var wrap = document.getElementById('baseline-comparison-plot');
         if (data === null || data.length === 0 ||
@@ -69,43 +73,76 @@
             return;
         }
 
-        var benchmarks = [], latestValues = [], baselineValues = [];
-        var tagged_data = [];
-        for (var i in data['tagged_revs']) { tagged_data[i] = []; }
-
+        var rows = [];
         for (var bench in data['benchmarks']) {
             var benchname = data['benchmarks'][bench];
-            var add_to_tagged_data = true;
+            var complete = true;
             for (var i in data['tagged_revs']) {
-                var rev = data['tagged_revs'][i];
-                if (data['results'][benchname][rev] === 0) { add_to_tagged_data = false; break; }
-                tagged_data[i].push(data['results'][benchname][rev] / data['results'][benchname][data['baseline']]);
+                if (data['results'][benchname][data['tagged_revs'][i]] === 0) { complete = false; break; }
             }
-            if (!add_to_tagged_data) { continue; }
+            if (!complete) { continue; }
             var rel = data['results'][benchname]['latest'] / data['results'][benchname][data['baseline']];
-            // Drop a benchmark the latest run is missing before pushing its
-            // label, so the bars stay aligned with the x axis ticks.
-            // (!(rel > 0) also catches the NaN from a missing value.)
+            // (!(rel > 0) also catches the NaN from a missing value)
             if (!(rel > 0)) { continue; }
-            benchmarks.push(benchname);
-            latestValues.push(rel);
-            baselineValues.push(1.0);
+            rows.push({name: benchname, rel: rel});
         }
 
-        if (benchmarks.length === 0) {
+        if (rows.length === 0) {
             wrap.innerHTML = 'No complete benchmark run available yet';
             return;
         }
+        rows.sort(function(x, y) { return x.rel - y.rel; });
+        plotData = {rows: rows, baseline: data['baseline']};
+        drawChart();
+    }
 
+    function drawChart() {
+        var rows = plotData.rows;
+        var keep = narrow.matches ? 10 : 20;
+        var shown = rows;
+        if (rows.length > 2 * keep) {
+            shown = rows.slice(0, keep).concat([null], rows.slice(rows.length - keep));
+        }
+        var labels = shown.map(function(r) { return r ? r.name : '\u2026'; });
+        // Floating bars from the baseline at 1.0, so faster runs hang below it
+        var bars = shown.map(function(r) { return r ? [1, r.rel] : null; });
+        var gap = shown.indexOf(null);
+        // Mark the gap on the plot itself, not just on the axis
+        var gapMarker = {
+            id: 'gapMarker',
+            afterDatasetsDraw: function(chart) {
+                if (gap === -1) { return; }
+                var ctx = chart.ctx;
+                ctx.save();
+                ctx.font = 'bold 32px sans-serif';
+                ctx.fillStyle = Chart.defaults.color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('\u2026', chart.scales.x.getPixelForValue(gap),
+                             chart.scales.y.getPixelForValue(1) - 4);
+                ctx.restore();
+            }
+        };
+
+        if (comparisonChart) { comparisonChart.destroy(); }
+        var wrap = document.getElementById('baseline-comparison-plot');
+        wrap.innerHTML = '';
         var canvas1 = document.createElement('canvas');
         wrap.appendChild(canvas1);
+        // Let the embedding page title the plot with how much of it is shown
+        if (window.parent !== window) {
+            window.parent.postMessage({codespeedBenchmarks: {
+                total: rows.length, shown: shown.length - (gap === -1 ? 0 : 1)
+            }}, '*');
+        }
         comparisonChart = new Chart(canvas1, {
             type: 'bar',
+            plugins: [gapMarker],
             data: {
-                labels: benchmarks,
+                labels: labels,
                 datasets: [
-                    {label: 'latest {{ default_exe }}', data: latestValues, backgroundColor: '#4e79a7'},
-                    {label: data['baseline'], data: baselineValues, type: 'line',
+                    {label: 'latest {{ default_exe }}', data: bars, backgroundColor: '#4e79a7'},
+                    {label: plotData.baseline, data: shown.map(function() { return 1; }), type: 'line',
                      borderColor: '#f28e2b', backgroundColor: 'transparent',
                      pointRadius: 0, borderWidth: 2, fill: false}
                 ]
@@ -115,18 +152,41 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    tooltip: {position: 'cursor'}
+                    tooltip: {
+                        position: 'cursor',
+                        filter: function(item) { return item.datasetIndex === 0; },
+                        callbacks: {
+                            label: function(ctx) {
+                                var rel = ctx.raw[1];
+                                return rel.toFixed(2) + ' (' + (rel < 1
+                                    ? (1 / rel).toFixed(1) + 'x faster)'
+                                    : rel.toFixed(1) + 'x slower)');
+                            }
+                        }
+                    }
                 },
                 scales: {
-                    x: {ticks: {maxRotation: 70, minRotation: 70, autoSkip: false, font: {size: 11}}},
-                    y: {min: 0, max: 2.0, ticks: {callback: function(v) { return v.toFixed(2); }}}
+                    x: {ticks: {maxRotation: 70, minRotation: 70, autoSkip: false,
+                                font: function(c) {
+                                    return c.index === gap ? {size: 20, weight: 'bold'} : {size: 11};
+                                }}},
+                    y: {type: 'logarithmic',
+                        min: 0.005, max: 5,
+                        title: {display: true,
+                                text: 'Relative time (log scale)'},
+                        ticks: {callback: function(v) {
+                            var m = v / Math.pow(10, Math.floor(Math.log10(v) + 1e-9));
+                            return [1, 2, 5].some(function(k) { return Math.abs(m - k) < 1e-6; })
+                                ? String(+v.toPrecision(2)) : '';
+                        }}}
                 }
             }
         });
     }
+    narrow.addEventListener('change', function() { if (plotData) { drawChart(); } });
 
     $(function() {
-        $.getJSON("{% url 'gethistoricaldata' %}", renderplot);
+        $.getJSON("{% url 'gethistoricaldata' %}", {source: '{{ source }}'}, renderplot);
     });
   </script>
 </body>
