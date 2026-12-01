@@ -71,7 +71,14 @@
     applyTheme(resolveTheme());
 
     // Only the fastest and slowest few benchmarks fit; the rest collapse into a gap
-    var narrow = window.matchMedia('(max-width: 760px)');
+    // A phone counts as narrow even when the embedding page has no viewport
+    // meta and lays itself (and so this frame) out at desktop width
+    function isNarrow() { return Math.min(window.innerWidth, screen.width) <= 760; }
+    var wasNarrow = isNarrow();
+    // Such a page is shrunk to fit the phone, so grow the text to match
+    function fontScale() {
+        return isNarrow() ? Math.min(2.5, Math.max(1, window.innerWidth / screen.width)) : 1;
+    }
     var plotData = null;
 
     function renderplot(data) {
@@ -114,7 +121,7 @@
 
     function drawChart() {
         var rows = plotData.rows;
-        var keep = narrow.matches ? 10 : 20;
+        var keep = isNarrow() ? 10 : 20;
         var shown = rows;
         if (rows.length > 2 * keep) {
             shown = rows.slice(0, keep).concat([null], rows.slice(rows.length - keep));
@@ -123,6 +130,8 @@
         // Floating bars from the baseline at 1.0, so faster runs hang below it
         var bars = shown.map(function(r) { return r ? [1, r.rel] : null; });
         var gap = shown.indexOf(null);
+        var scale = fontScale();
+        Chart.defaults.font.size = Math.round(12 * scale);
         // Mark the gap on the plot itself, not just on the axis
         var gapMarker = {
             id: 'gapMarker',
@@ -130,7 +139,7 @@
                 if (gap === -1) { return; }
                 var ctx = chart.ctx;
                 ctx.save();
-                ctx.font = 'bold 32px sans-serif';
+                ctx.font = 'bold ' + Math.round(32 * scale) + 'px sans-serif';
                 ctx.fillStyle = Chart.defaults.color;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'bottom';
@@ -185,7 +194,8 @@
                 scales: {
                     x: {ticks: {maxRotation: 70, minRotation: 70, autoSkip: false,
                                 font: function(c) {
-                                    return c.index === gap ? {size: 20, weight: 'bold'} : {size: 11};
+                                    return c.index === gap ? {size: Math.round(20 * scale), weight: 'bold'}
+                                                        : {size: Math.round(11 * scale)};
                                 }}},
                     y: {type: 'logarithmic',
                         min: 0.005, max: 5,
@@ -200,7 +210,9 @@
             }
         });
     }
-    narrow.addEventListener('change', function() { if (plotData) { drawChart(); } });
+    window.addEventListener('resize', function() {
+        if (plotData && isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); drawChart(); }
+    });
 
     $(function() {
         $.getJSON("{% url 'gethistoricaldata' %}", {source: '{{ source }}'}, renderplot);

@@ -139,6 +139,12 @@
         });
     });
 
+    // Phones lay this page out at desktop width and shrink it, so the comparison
+    // frames grow their text; give the taller rotated labels room
+    if (Math.min(window.innerWidth, screen.width) <= 760) {
+        $('#historical iframe').css('height', '650px');
+    }
+
     function renderplot(source, data) {
         var $plot = $("#historical-plot-" + source);
         if (data === null || data.length === 0) {
