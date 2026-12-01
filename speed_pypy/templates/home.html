@@ -28,27 +28,27 @@
   {% if show_historical %}
   <div id="historical">
     <h3>How fast is {{ default_exe.project }}?</h3>
-    {% for source, label in sources %}
+    {% for source, label, url in sources %}
     <div class="historical-cell">
-      <h4 id="comparison-title-{{ source }}" data-label="{{ label }}">{{ label }} benchmarks</h4>
+      <h4 id="comparison-title-{{ source }}" data-label="{{ label }}"><span class="title-text">{{ label }} benchmarks</span>{% if url %} <a class="see-all" href="{{ url }}" hidden>see all</a>{% endif %}</h4>
       <iframe src="{% url 'embed-comparison' %}?source={{ source }}" data-source="{{ source }}"
               title="{{ default_exe.project }} ({{ default_exe }}) vs {{ baseline }} {{ label }} benchmark comparison"
               loading="lazy"></iframe>
     </div>
     {% endfor %}
     <p class="plot-caption">{{ default_exe.project }} ({{ default_exe }}) benchmark times normalized to {{ baseline }}. Smaller is better.</p>
-    <p>Performance depends greatly on the type of task being performed. The geometric average is{% for source, label in sources %}{% if not forloop.first %}{% if forloop.last %} and{% else %},{% endif %}{% endif %} <span id="geomean-{{ source }}"></span> or <strong id="geofaster-{{ source }}"></strong> times <em>faster</em> for the {{ label }} benchmarks{% endfor %}, compared to {{ baseline }}.</p>
+    <p>Performance depends greatly on the type of task being performed. The geometric average is{% for source, label, url in sources %}{% if not forloop.first %}{% if forloop.last %} and{% else %},{% endif %}{% endif %} <span id="geomean-{{ source }}"></span> or <strong id="geofaster-{{ source }}"></strong> times <em>faster</em> for the {{ label }} benchmarks{% endfor %}, compared to {{ baseline }}.</p>
 
     <h3>How has PyPy performance evolved over time?</h3>
     <div class="historical-grid">
-      {% for source, label in sources %}
+      {% for source, label, url in sources %}
       <div class="historical-cell">
         <h4>{{ label }} benchmarks</h4>
         <div id="historical-plot-{{ source }}" class="historical-plot"></div>
       </div>
       {% endfor %}
     </div>
-    <p class="plot-caption">Speedup compared to {{ baseline }}, using the inverse of the geometric average of normalized times, out of{% for source, label in sources %}{% if not forloop.first %} and{% endif %} <span id="num_of_benchs-{{ source }}"></span> {{ label }}{% endfor %} benchmarks (see <a href="http://dl.acm.org/citation.cfm?id=5673" title="How not to lie with statistics: the correct way to summarize benchmark results">paper</a> on why the geometric mean is better for normalized results). Larger is better.</p>
+    <p class="plot-caption">Speedup compared to {{ baseline }}, using the inverse of the geometric average of normalized times, out of{% for source, label, url in sources %}{% if not forloop.first %} and{% endif %} <span id="num_of_benchs-{{ source }}"></span> {{ label }}{% endfor %} benchmarks (see <a href="http://dl.acm.org/citation.cfm?id=5673" title="How not to lie with statistics: the correct way to summarize benchmark results">paper</a> on why the geometric mean is better for normalized results). Larger is better.</p>
   </div>
   {% endif %}
 </div>
@@ -128,8 +128,14 @@
             if (frame.contentWindow !== e.source) { return; }
             var source = frame.getAttribute('data-source');
             var counts = e.data.codespeedBenchmarks;
-            $('#comparison-title-' + source).text(counts.total + ' ' +
-                $('#comparison-title-' + source).data('label') + ' benchmarks (' + counts.shown + ' shown)');
+            var $title = $('#comparison-title-' + source);
+            var truncated = counts.shown < counts.total;
+            $title.find('.title-text').text(counts.total + ' ' + $title.data('label') +
+                ' benchmarks (' + counts.shown + ' shown' + (truncated ? ',' : ')'));
+            // Wrap the link into the parenthesis only when something is hidden
+            $title.find('.see-all').prop('hidden', !truncated)
+                .next('.see-all-close').remove();
+            if (truncated) { $title.find('.see-all').after('<span class="see-all-close">)</span>'); }
         });
     });
 

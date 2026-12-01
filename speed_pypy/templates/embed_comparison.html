@@ -21,9 +21,18 @@
       font-family: sans-serif;
       color: var(--chart-text);
     }
+    #full-results {
+      position: absolute;
+      top: 4px;
+      right: 8px;
+      z-index: 1;
+      font: 12px sans-serif;
+      color: var(--chart-text);
+    }
   </style>
 </head>
 <body>
+  {% if full_results_url %}<a id="full-results" href="{{ full_results_url }}" target="_top" hidden>All benchmarks &rarr;</a>{% endif %}
   <div id="baseline-comparison-plot"></div>
 
   <script type="text/javascript" src="{% static 'js/jquery-1.12.3.min.js' %}"></script>
@@ -96,6 +105,13 @@
         drawChart();
     }
 
+    // On our own home page the title carries this link; elsewhere (pypy.org)
+    // it is the only way to the benchmarks the plot leaves out
+    function embeddedOnOwnSite() {
+        try { return window.parent !== window && !!window.parent.document; }
+        catch (e) { return false; }
+    }
+
     function drawChart() {
         var rows = plotData.rows;
         var keep = narrow.matches ? 10 : 20;
@@ -129,6 +145,7 @@
         wrap.innerHTML = '';
         var canvas1 = document.createElement('canvas');
         wrap.appendChild(canvas1);
+        $('#full-results').prop('hidden', embeddedOnOwnSite() || shown.length === rows.length);
         // Let the embedding page title the plot with how much of it is shown
         if (window.parent !== window) {
             window.parent.postMessage({codespeedBenchmarks: {
