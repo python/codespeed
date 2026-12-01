@@ -41,16 +41,57 @@ function getConfiguration() {
   };
 }
 
+// (exe, env) combinations that have at least one result for the selected benchmarks
+function pairsWithData(exes, enviros, bens) {
+    var pairs = [];
+    if (!compdata) { return pairs; }
+    for (var x = 0; x < exes.length; x++) {
+        for (var e = 0; e < enviros.length; e++) {
+            var d = compdata[exes[x]] && compdata[exes[x]][enviros[e]];
+            if (!d) { continue; }
+            for (var b = 0; b < bens.length; b++) {
+                if (d[bens[b]] !== null && d[bens[b]] !== undefined) {
+                    pairs.push([exes[x], enviros[e]]);
+                    break;
+                }
+            }
+        }
+    }
+    return pairs;
+}
+
 function updateGraphTitle(exes, enviros, bens, baseline, chart, chartTitles) {
     var $title = $("#graph-title");
 
     var isPair = (exes.length === 2 && enviros.length === 1) ||
                  (exes.length === 1 && enviros.length === 2);
-    if (isPair && chart !== "stacked bars" && compdata) {
+    var dataPairs = isPair ? [] : pairsWithData(exes, enviros, bens);
+    if ((isPair || dataPairs.length === 2) && chart !== "stacked bars" && compdata) {
         // Resolve which (exe, env) pair is "other" vs "base"
         var otherExe, otherEnv, baselineExe, baselineEnv;
 
-        if (exes.length === 1 && enviros.length === 2) {
+        if (!isPair) {
+            // Several exes/envs selected, but only two combinations have results
+            var baseIdx = 0;
+            if (baseline !== "none") {
+                var bp = baseline.split('@');
+                baseIdx = -1;
+                for (var i = 0; i < dataPairs.length; i++) {
+                    if (dataPairs[i][0] === bp[0] && (bp.length === 1 || dataPairs[i][1] === bp[1])) {
+                        baseIdx = i;
+                        break;
+                    }
+                }
+                if (baseIdx === -1) {
+                    $title.text(chartTitles.join(' / '));
+                    return;
+                }
+            }
+            baselineExe = dataPairs[baseIdx][0];
+            baselineEnv = dataPairs[baseIdx][1];
+            otherExe = dataPairs[1 - baseIdx][0];
+            otherEnv = dataPairs[1 - baseIdx][1];
+        } else if (exes.length === 1 && enviros.length === 2) {
             // Same exe, two environments — only show geomean when an explicit baseline env is set
             if (baseline === "none") {
                 $title.text(chartTitles.join(' / '));
@@ -117,10 +158,10 @@ function updateGraphTitle(exes, enviros, bens, baseline, chart, chartTitles) {
 
             var otherLabel = getExeLabel(otherExe);
             var baselineLabel = getExeLabel(baselineExe);
-            if (exes.length === 1) {
+            if (exes.length === 1 || (!isPair && otherEnv !== envForBase)) {
                 otherLabel += ' @ ' + $("label[for='env_" + otherEnv + "']").text().trim();
                 baselineLabel += ' @ ' + $("label[for='env_" + envForBase + "']").text().trim();
-            } else if (baselineEnv !== null) {
+            } else if (baselineEnv !== null && isPair) {
                 baselineLabel += ' @ ' + $("label[for='env_" + baselineEnv + "']").text().trim();
             }
 
