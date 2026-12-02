@@ -176,11 +176,11 @@ class Executable(models.Model):
 
 class Benchmark(models.Model):
     S_TYPES = (
-        ('2010-suite', '2010-suite'),
+        ('classic', 'classic'),
         ('pyperformance', 'PyPerformance'),
     )
     # Former source names, still accepted from uploaders and old permalinks
-    SOURCE_ALIASES = {'legacy': '2010-suite'}
+    SOURCE_ALIASES = {'legacy': 'classic'}
     D_TYPES = (
         ('U', 'Mean'),
         ('M', 'Median'),
@@ -191,7 +191,7 @@ class Benchmark(models.Model):
         'self', on_delete=models.CASCADE, verbose_name="parent",
         help_text="allows to group benchmarks in hierarchies",
         null=True, blank=True, default=None)
-    source = models.CharField(max_length=14, choices=S_TYPES, default='2010-suite')
+    source = models.CharField(max_length=14, choices=S_TYPES, default='classic')
     data_type = models.CharField(max_length=1, choices=D_TYPES, default='U')
     description = models.CharField(max_length=300, blank=True)
     units_title = models.CharField(max_length=30, default='Time')

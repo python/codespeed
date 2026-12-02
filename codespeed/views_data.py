@@ -15,7 +15,7 @@ def parse_benchmark_ident(ben):
     If the suffix isn't a known source (e.g. a bare name that itself
     contains a dot, like 'base16_large.pyperf'), look up the source by
     name: if it uniquely identifies a benchmark, use that source, else
-    fall back to '2010-suite'.
+    fall back to 'classic'.
     """
     name, _, suffix = ben.rpartition('.')
     suffix = Benchmark.normalize_source(suffix)
@@ -25,7 +25,7 @@ def parse_benchmark_ident(ben):
         Benchmark.objects.filter(name=ben).values_list('source', flat=True))
     if len(sources) == 1:
         return ben, sources[0]
-    return ben, '2010-suite'
+    return ben, 'classic'
 
 
 def split_environments(enviros):

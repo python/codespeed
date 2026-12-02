@@ -39,7 +39,7 @@ def validate_result(item):
             return 'Value for key "' + key + '" empty in request', error
 
     # 'source' is optional: uploaders that predate it (pyperformance on
-    # speed.python.org) get the '2010-suite' default.
+    # speed.python.org) get the 'classic' default.
     if ('source' in item and
             Benchmark.normalize_source(item['source']) not in dict(Benchmark.S_TYPES)):
         return 'Invalid source "%s"' % item['source'], error
@@ -75,7 +75,7 @@ def save_result(data, update_repo=True):
                                                    project=p)
     b, created = Benchmark.objects.get_or_create(
         name=data["benchmark"],
-        source=Benchmark.normalize_source(data.get("source", "2010-suite")))
+        source=Benchmark.normalize_source(data.get("source", "classic")))
 
     if created:
         if "description" in data:

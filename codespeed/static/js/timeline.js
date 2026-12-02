@@ -766,8 +766,8 @@ function setValuesOfInputFields(params) {
     var benchmark = valueOrDefault(params.ben, defaults.benchmark);
     var benchRadio = $("input:radio[name='benchmark']").filter("[value='" + benchmark + "']");
     if (benchRadio.length === 0 && benchmark !== "grid" && benchmark !== "show_none") {
-        // backwards compat: a bare '<name>' permalink defaults to the 2010-suite
-        benchmark = benchmark + ".2010-suite";
+        // backwards compat: a bare '<name>' permalink defaults to the classic
+        benchmark = benchmark + ".classic";
         benchRadio = $("input:radio[name='benchmark']").filter("[value='" + benchmark + "']");
     }
     benchRadio.prop('checked', true);

@@ -190,7 +190,7 @@ class TestReport(TestCase):
         s1 = self.make_result(15)
         rep = self.make_report(s1)
         tablelist = rep.get_changes_table(force_save=True)
-        self.assertEqual(tablelist[0]['rows'][0]['bench_source'], '2010-suite')
+        self.assertEqual(tablelist[0]['rows'][0]['bench_source'], 'classic')
 
     def test_multiple_quantities(self):
         b1 = self.make_bench('b1', quantity='Space', units='bytes')
@@ -217,7 +217,7 @@ class TestReport(TestCase):
         Report.objects.filter(pk=report.pk).update(_tablecache=json.dumps(cached))
 
         table = Report.objects.get(pk=report.pk).get_changes_table()
-        self.assertEqual(table[0]['rows'][0]['bench_source'], '2010-suite')
+        self.assertEqual(table[0]['rows'][0]['bench_source'], 'classic')
         self.assertIn('"bench_source"',
                       Report.objects.get(pk=report.pk)._tablecache)
 

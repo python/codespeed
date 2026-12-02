@@ -210,7 +210,7 @@
         "fields": {
             "parent": null,
             "name": "float",
-            "source": "2010-suite",
+            "source": "classic",
             "default_on_comparison": true,
             "units_title": "Time",
             "units": "seconds",
@@ -224,7 +224,7 @@
         "fields": {
             "parent": null,
             "name": "int",
-            "source": "2010-suite",
+            "source": "classic",
             "default_on_comparison": true,
             "units_title": "Time",
             "units": "seconds",
