@@ -129,4 +129,9 @@ HOME_GEOMEAN_SERIES = [
      'environment': 'ampere-one'},
 ]
 
+# TEMPORARY until the runners authenticate: only they may upload results
+UPLOAD_ALLOWED_IPS = {
+    '140.211.15.123',  # speed-python.osuosl.org
+}
+
 from .local_settings import *

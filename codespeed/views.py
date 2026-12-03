@@ -1127,10 +1127,26 @@ def displaylogs(request):
         })
 
 
+def upload_ip_allowed(request):
+    # TEMPORARY until the runners authenticate. Only sites that set
+    # UPLOAD_ALLOWED_IPS (speed.python.org) restrict uploads.
+    allowed = getattr(settings, 'UPLOAD_ALLOWED_IPS', None)
+    if allowed is None:
+        return True
+    # The last X-Forwarded-For entry is the real client address set by nginx
+    ip = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[-1].strip()
+    if ip not in allowed:
+        logger.warning("Refused result upload from %r", ip)
+        return False
+    return True
+
+
 @csrf_exempt
 @require_POST
 @basic_auth_required('results')
 def add_result(request):
+    if not upload_ip_allowed(request):
+        return HttpResponse(status=403)
     response, error = save_result(request.POST)
     if error:
         logger.error("Could not save result: " + response)
@@ -1144,6 +1160,8 @@ def add_result(request):
 @require_POST
 @basic_auth_required('results')
 def add_json_results(request):
+    if not upload_ip_allowed(request):
+        return HttpResponse(status=403)
     if not request.POST.get('json'):
         return HttpResponseBadRequest("No key 'json' in POST payload")
     data = json.loads(request.POST['json'])
