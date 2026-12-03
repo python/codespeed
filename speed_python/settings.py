@@ -131,7 +131,11 @@ HOME_GEOMEAN_SERIES = [
 
 # TEMPORARY until the runners authenticate: only they may upload results
 UPLOAD_ALLOWED_IPS = {
-    '140.211.15.123',  # speed-python.osuosl.org
+    # speed-python
+    '2605:bc80:3010:103:461e:a1ff:fe04:dc6c',
+    '140.211.15.123',
+    # ampere-one
+    '217.140.101.240',
 }
 
 from .local_settings import *
