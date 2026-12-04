@@ -32,7 +32,7 @@ from .images import gen_image_from_results
 
 logger = logging.getLogger(__name__)
 
-# Fraction of the plottable benchmark set a revision must have legacy results
+# Fraction of the plottable benchmark set a revision must have results
 # for before gethistoricaldata() will render it as the 'latest' column. Runs
 # glitch and drop individual benchmarks, so this is deliberately below 1.0.
 LATEST_MIN_COVERAGE = 0.8
@@ -111,6 +111,9 @@ def gethistoricaldata(request):
     # 'labels' maps each key in tagged_revs (plus baseline and 'latest') to
     # a two-line label [tag, project] for the x axis of the history chart.
     data = {'results': {}, 'benchmarks': [], 'labels': {}}
+    source = request.GET.get('source', 'legacy')
+    if source not in ('legacy', 'pyperformance'):
+        return HttpResponseBadRequest('unknown source')
     env = Environment.objects.all()
     if settings.DEF_ENVIRONMENT:
         env = env.get(name=settings.DEF_ENVIRONMENT)
@@ -133,13 +136,13 @@ def gethistoricaldata(request):
         data['labels'][resname] = [rev0.tag, baseline_exe.project.name]
         baseline_results.append((resname, Result.objects.filter(
             executable=baseline_exe, revision=rev0, environment=env,
-            benchmark__source='legacy')))
+            benchmark__source=source)))
         if not baseline_results[-1][1]:
             logger.error('Could not find results for {} rev="{}" env="{}"'.format(
                     baseline_exe, rev0, env))
 
     default_results = {}
-    all_taggedrevs = []
+    data['tagged_revs'] = []
     for executable in settings.DEF_EXECUTABLES[::-1]:
         _def_name = executable['name']
         _def_project = Project.objects.get(name=executable['project'])
@@ -152,18 +155,19 @@ def gethistoricaldata(request):
         default_taggedrevs = Revision.objects.filter(
                 branch=_default_branch
             ).exclude(tag="").order_by('date')
-        all_taggedrevs += default_taggedrevs
         for rev in default_taggedrevs:
-            # Filter to legacy only; pyperformance history can get its own panel later
+            # A tag can sit on several revisions (e.g. a re-tagged release)
+            if rev.tag in default_results:
+                continue
             res = Result.objects.filter(
                 executable=_default_exe, revision=rev, environment=env,
-                benchmark__source='legacy')
+                benchmark__source=source)
             if not res:
                 logger.info("no results for '%s' '%s' '%s'" % (str(_default_exe), str(rev), str(env)))
                 continue
             default_results[rev.tag] = res
             data['labels'][rev.tag] = [rev.tag, _default_exe.project.name]
-    data['tagged_revs'] = [rev.tag for rev in all_taggedrevs if rev.tag in default_results]
+            data['tagged_revs'].append(rev.tag)
     # Fetch data for latest results
     executable = settings.DEF_EXECUTABLES[0]
     def_name = executable['name']
@@ -176,27 +180,27 @@ def gethistoricaldata(request):
     revs = Revision.objects.filter(
         branch=default_branch).order_by('-date')[:100]
     # The benchmarks the plots can actually use: those the baseline and every
-    # tagged revision all have legacy results for. A benchmark missing from any
+    # tagged revision all have results for. A benchmark missing from any
     # of them is dropped client side, so it cannot count towards coverage.
     plottable = {res.benchmark.name for res in baseline_results[0][1]}
     for tag in data['tagged_revs']:
         plottable &= {res.benchmark.name for res in default_results[tag]}
     required = len(plottable) * LATEST_MIN_COVERAGE
 
-    # Accept a revision as 'latest' only once its legacy run has covered enough
+    # Accept a revision as 'latest' only once its run has covered enough
     # of that set, otherwise fall back to the previous one that has.
     for rev in revs:
         latest_results = Result.objects.filter(
             executable=default_exe, revision=rev, environment=env,
-            benchmark__source='legacy')
+            benchmark__source=source)
         covered = plottable & {res.benchmark.name for res in latest_results}
         if covered and len(covered) >= required:
             default_results['latest'] = latest_results
             break
         logger.info(
             "skipping '%s' as 'latest': %d of %d plottable benchmarks have "
-            "legacy results for '%s'" % (
-                str(rev), len(covered), len(plottable), str(env)))
+            "%s results for '%s'" % (
+                str(rev), len(covered), len(plottable), source, str(env)))
     else:
         logger.error(
             "no revision covers %.0f%% of the %d plottable benchmarks for "

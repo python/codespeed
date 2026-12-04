@@ -8,6 +8,7 @@ urlpatterns = [
     re_path(r'^admin/download-db/$', admin_views.download_db, name='admin-download-db'),
     re_path(r'^admin/', admin.site.urls),
     re_path(r'^embed/comparison/$', views.embed_comparison, name='embed-comparison'),
+    re_path(r'^$', views.PyPyHomeView.as_view(), name='home'),
     re_path(r'^', include('codespeed.urls'))
 ]
 

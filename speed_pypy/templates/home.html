@@ -28,20 +28,54 @@
   {% if show_historical %}
   <div id="historical">
     <h3>How fast is {{ default_exe.project }}?</h3>
-    <iframe src="{% url 'embed-comparison' %}"
-            title="{{ default_exe.project }} ({{ default_exe }}) vs {{ baseline }} benchmark comparison"
-            style="border:0;width:100%;height:480px"
-            loading="lazy"></iframe>
-    <p class="plot-caption">Plot 1: The above plot represents {{ default_exe.project }} ({{ default_exe }}) benchmark times normalized to {{ baseline }}. Smaller is better.</p>
-    <p>It depends greatly on the type of task being performed. The geometric average of all benchmarks is <span id="geomean"></span> or <strong id="geofaster"></strong> times <em>faster</em> than {{ baseline }}</p>
+    {% for source, label, url in sources %}
+    <div class="historical-cell">
+      <h4 id="comparison-title-{{ source }}" data-label="{{ label }}"><span class="title-text">{{ label }} benchmarks</span>{% if url %} <a class="see-all" href="{{ url }}" hidden>see all</a>{% endif %}</h4>
+      <iframe src="{% url 'embed-comparison' %}?source={{ source }}" data-source="{{ source }}"
+              title="{{ default_exe.project }} ({{ default_exe }}) vs {{ baseline }} {{ label }} benchmark comparison"
+              loading="lazy"></iframe>
+    </div>
+    {% endfor %}
+    <p class="plot-caption">{{ default_exe.project }} ({{ default_exe }}) benchmark times normalized to {{ baseline }}. Smaller is better.</p>
+    <p>Performance depends greatly on the type of task being performed. The geometric average is{% for source, label, url in sources %}{% if not forloop.first %}{% if forloop.last %} and{% else %},{% endif %}{% endif %} <span id="geomean-{{ source }}"></span> or <strong id="geofaster-{{ source }}"></strong> times <em>faster</em> for the {{ label }} benchmarks{% endfor %}, compared to {{ baseline }}.</p>
 
     <h3>How has PyPy performance evolved over time?</h3>
-    <div id="historical-plot" style="position:relative;height:350px;"></div>
-    <p class="plot-caption">Plot 2: Speedup compared to {{ baseline }}, using the inverse of the geometric average of normalized times, out of <span id="num_of_benchs"></span> benchmarks (see <a href="http://dl.acm.org/citation.cfm?id=5673" title="How not to lie with statistics: the correct way to summarize benchmark results">paper</a> on why the geometric mean is better for normalized results).</p>
+    <div class="historical-grid">
+      {% for source, label, url in sources %}
+      <div class="historical-cell">
+        <h4>{{ label }} benchmarks</h4>
+        <div id="historical-plot-{{ source }}" class="historical-plot"></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="plot-caption">Speedup compared to {{ baseline }}, using the inverse of the geometric average of normalized times, out of{% for source, label, url in sources %}{% if not forloop.first %} and{% endif %} <span id="num_of_benchs-{{ source }}"></span> {{ label }}{% endfor %} benchmarks (see <a href="http://dl.acm.org/citation.cfm?id=5673" title="How not to lie with statistics: the correct way to summarize benchmark results">paper</a> on why the geometric mean is better for normalized results). Larger is better.</p>
   </div>
   {% endif %}
 </div>
 {% endblock body %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+  /* The per-benchmark plots (100+ bars) and the two history plots side by
+     side need more room than the 900px column the menu boxes sit in */
+  div#presentation div#historical {
+    width: min(1400px, calc(100vw - 32px));
+    justify-self: center;
+  }
+  div#presentation div.historical-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  div#presentation div.historical-cell { display: block; min-width: 0; }
+  div#presentation div.historical-cell iframe { border: 0; width: 100%; height: 480px; }
+  div#presentation div.historical-plot { display: block; height: 350px; }
+  @media only screen and (max-width: 1005px) {
+    div#presentation div.historical-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+{% endblock extra_head %}
 
 {% block extra_script %}
 {{ block.super }}
@@ -69,7 +103,7 @@
     };
 
     // Chart.js draws its own axis text and grid lines, so hand it the theme colours
-    var historicalChart = null;
+    var historicalCharts = {};
     function applyChartTheme() {
         var colors = Theme.chartColors();
         Chart.defaults.color = colors.text;
@@ -78,21 +112,47 @@
     applyChartTheme();
     Theme.onChange(function(theme) {
         applyChartTheme();
-        if (historicalChart) { historicalChart.update(); }
-        // Plot 1 lives in the iframe, which cannot see this page's theme change
-        var frame = document.querySelector('#historical iframe');
-        if (frame && frame.contentWindow) {
-            frame.contentWindow.postMessage({codespeedTheme: theme}, window.location.origin);
-        }
+        Object.values(historicalCharts).forEach(function(c) { c.update(); });
+        // The comparison plots live in iframes, which cannot see this page's theme change
+        document.querySelectorAll('#historical iframe').forEach(function(frame) {
+            if (frame.contentWindow) {
+                frame.contentWindow.postMessage({codespeedTheme: theme}, window.location.origin);
+            }
+        });
     });
 
-    function renderplot(data) {
+    // Each comparison iframe reports how many benchmarks it has and shows
+    window.addEventListener('message', function(e) {
+        if (e.origin !== window.location.origin || !e.data || !e.data.codespeedBenchmarks) { return; }
+        document.querySelectorAll('#historical iframe').forEach(function(frame) {
+            if (frame.contentWindow !== e.source) { return; }
+            var source = frame.getAttribute('data-source');
+            var counts = e.data.codespeedBenchmarks;
+            var $title = $('#comparison-title-' + source);
+            var truncated = counts.shown < counts.total;
+            $title.find('.title-text').text(counts.total + ' ' + $title.data('label') +
+                ' benchmarks (' + counts.shown + ' shown' + (truncated ? ',' : ')'));
+            // Wrap the link into the parenthesis only when something is hidden
+            $title.find('.see-all').prop('hidden', !truncated)
+                .next('.see-all-close').remove();
+            if (truncated) { $title.find('.see-all').after('<span class="see-all-close">)</span>'); }
+        });
+    });
+
+    // Phones lay this page out at desktop width and shrink it, so the comparison
+    // frames grow their text; give the taller rotated labels room
+    if (Math.min(window.innerWidth, screen.width) <= 760) {
+        $('#historical iframe').css('height', '650px');
+    }
+
+    function renderplot(source, data) {
+        var $plot = $("#historical-plot-" + source);
         if (data === null || data.length === 0) {
-            $("#historical-plot").html(getLoadText('Error retrieving data', 0));
+            $plot.html(getLoadText('Error retrieving data', 0));
             return;
         }
         if (typeof data === 'string' || data instanceof String) {
-            $("#historical-plot").html(getLoadText('Error retrieving data ' + data, 0));
+            $plot.html(getLoadText('Error retrieving data ' + data, 0));
             return;
         }
 
@@ -123,12 +183,12 @@
         if (latestValues.length === 0) {
             // No usable latest run: report nothing rather than a bogus 1.0x.
             trunk_geomean = NaN;
-            $('#geomean').html('n/a');
-            $('#geofaster').html('n/a');
+            $('#geomean-' + source).html('n/a');
+            $('#geofaster-' + source).html('n/a');
         } else {
             trunk_geomean = Math.pow(trunk_geomean, 1 / latestValues.length);
-            $('#geomean').html(trunk_geomean.toFixed(2));
-            $('#geofaster').html((1 / trunk_geomean).toFixed(1));
+            $('#geomean-' + source).html(trunk_geomean.toFixed(2));
+            $('#geofaster-' + source).html((1 / trunk_geomean).toFixed(1));
         }
 
         // Plot 1 (per-benchmark normalized comparison) is rendered by the
@@ -147,7 +207,7 @@
             geomeans.push(1 / Math.pow(tempgeo, 1 / tagged_data[i].length));
         }
         geomeans.push(1 / trunk_geomean);
-        $('#num_of_benchs').html(num_of_benchs);
+        $('#num_of_benchs-' + source).html(num_of_benchs);
 
         // Two-line labels: [tag, project]; fall back to the key itself.
         var labelFor = function(key) { return (data['labels'] || {})[key] || key; };
@@ -155,10 +215,10 @@
         for (var i in data['tagged_revs']) { ticks2.push(labelFor(data['tagged_revs'][i])); }
         ticks2.push(labelFor('latest'));
 
-        var wrap2 = document.getElementById('historical-plot');
+        var wrap2 = $plot[0];
         var canvas2 = document.createElement('canvas');
         wrap2.appendChild(canvas2);
-        historicalChart = new Chart(canvas2, {
+        historicalCharts[source] = new Chart(canvas2, {
             type: 'bar',
             data: {
                 labels: ticks2,
@@ -181,6 +241,18 @@
                 }
             }
         });
+        syncHistoricalAxes();
+    }
+
+    // Both history plots share the legacy plot's y axis so their bars compare
+    function syncHistoricalAxes() {
+        var legacy = historicalCharts['legacy'];
+        if (!legacy) { return; }
+        Object.keys(historicalCharts).forEach(function(source) {
+            if (source === 'legacy') { return; }
+            historicalCharts[source].options.scales.y.max = legacy.scales.y.max;
+            historicalCharts[source].update();
+        });
     }
     {% endif %}
 
@@ -191,7 +263,10 @@
         {% endif %}
 
         {% if show_historical %}
-        $.getJSON("{% url "gethistoricaldata" %}", renderplot);
+        ['legacy', 'pyperformance'].forEach(function(source) {
+            $.getJSON("{% url "gethistoricaldata" %}", {source: source},
+                      function(data) { renderplot(source, data); });
+        });
         {% endif %}
     });
 </script>
