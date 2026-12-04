@@ -7,7 +7,7 @@ import json
 import os
 from datetime import timedelta
 
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -105,3 +105,19 @@ class TestHomeGeomean(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('id="geomean-plot"', response.content.decode())
         self.assertIn(reverse('gethomegeomeandata'), response.content.decode())
+
+
+class TestExampleLocalSettings(SimpleTestCase):
+    """settings.py imports local_settings.py, which is deliberately not
+    tracked by Git, so the example it is copied from has to stay around and
+    stay usable (gh-120).
+    """
+
+    def test_example_exists_and_is_valid_python(self):
+        path = os.path.join(SITE_DIR, 'local_settings.py.example')
+        self.assertTrue(os.path.exists(path), f'{path} is missing')
+        with open(path) as f:
+            source = f.read()
+        compile(source, path, 'exec')
+        self.assertIn('SECRET_KEY', source,
+                      f'{path} has to set a SECRET_KEY')

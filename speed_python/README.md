@@ -6,40 +6,29 @@ is just such a project for your reference and a jump start to create your own.
 
 ## For the impatient
 
-Warning: It is recommended to use [virtualenv](http://pypi.python.org/pypi/virtualenv) to avoid installing
-stuff on the root path of your operating system.
-However, it works also this way and might be desired in production
-environments.
-
 ### Testing with the built-in Development Server
 That will give you *just* the Django development server version. Please
 refer to *Installing for Production* for serious installations.
 
-It is assumed you are in the root directory of the Codespeed software.
+It is assumed you are in the root directory of the Codespeed software, in a
+virtual environment (see the top level README.md).
 
-1. Install the Python pip module
-   `which pip >/dev/null || easy_install pip`
-   (You might be required to use sudo)
-2. You *must* copy the `sample_project` directory to your project. (Prevents updates on
-   git tracked files in the future.) Let's call it speedcenter
-   `cp -r sample_project speedcenter`
-3a. (When configuring your own project) `pip install codespeeed`
-3b. (For Codespeed development) Install Django and other dependencies using pip
-   `pip install -r requirements.txt`. This will not install codespeed itself, as we want runserver to only "see" the local codespeed copy
-4. Add codespeed to your Python path
-   Either
-   `export PYTHONPATH=../:$PYTHONPATH`
-   or
-   `ln -s ./codespeed ./sample_project`
-5. Initialise the Django Database
-   `python manage.py syncdb`
-   (Yes, add a superuser.)
+1. Install Django and the other dependencies
+   `pip install -r requirements.txt`
+   This does not install codespeed itself, as we want runserver to only "see"
+   the local codespeed copy.
+2. Create this site's local settings
+   `cp speed_python/local_settings.py.example speed_python/local_settings.py`
+   and replace the `SECRET_KEY` placeholder in it with a fresh key:
+   `python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`
+3. Initialise the Django database
    `python manage.py migrate`
+   `python manage.py createsuperuser`
    Optionally, you may want to load the fixture data for a try
-   `python manage.py loaddata ../codespeed/fixtures/testdata.json`
-6. Finally, start the Django development server.
+   `python manage.py loaddata codespeed/fixtures/testdata.json`
+4. Finally, start the Django development server.
    `python manage.py runserver`
-7. Enjoy.
+5. Enjoy.
    `python -m webbrowser -n http://localhost:8000`
 
 ## Installing for production
@@ -63,15 +52,8 @@ Assumed you have a [Debian](http://www.debian.org) like system.
 5. Prepare static files
    `cd /path/to/speedcenter/`
    `python ./manage.py collectstatic`
-6. Add 'gunicorn' to your INSTALLED_APPS in settings.py
-   INSTALLED_APPS = (
-       'django.contrib.auth',
-   [...]
-       'south',
-       'gunicorn'
-   )
 6. Run speedcenter by
-   `python ./manage.py run_gunicorn`
+   `gunicorn speed_python.wsgi:application --bind 127.0.0.1:8000`
 7. Check your new speedcenter site! Great! But wait, who runs gunicorn after the
    terminal exits?
    There are several options like upstart, runit, or supervisor.
@@ -83,9 +65,6 @@ Assumed you have a [Debian](http://www.debian.org) like system.
    5. `supervisorctl update`
    6. `supervisorctl status`
        speedcenter                      RUNNING    pid 2036, uptime 0:00:05
-8. Warning: You may find another way to run gunicorn using `gunicorn_django`. That might
-   have a shebang of `#!/usr/bin/python` bypassing your virtualenv. Run it out of your
-   virtualenv by `python $(which gunicorn_django)`
 
 ### Good old Apache + mod_wsgi
 If you don't like surprises and are not into experimenting go with the old work horse.
