@@ -5,7 +5,7 @@ Run with: python manage.py test codespeed speed_pypy --settings=codespeed.tests.
 import os
 
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from codespeed.models import Executable, Project
@@ -59,3 +59,19 @@ class TestDownloadDb(TestCase):
         response = self.client.get(reverse('admin-download-db'))
         self.assertEqual(response.status_code, 200)
         self.assertIn('attachment', response['Content-Disposition'])
+
+
+class TestExampleLocalSettings(SimpleTestCase):
+    """settings.py imports local_settings.py, which is deliberately not
+    tracked by Git, so the example it is copied from has to stay around and
+    stay usable (gh-120).
+    """
+
+    def test_example_exists_and_is_valid_python(self):
+        path = os.path.join(SITE_DIR, 'local_settings.py.example')
+        self.assertTrue(os.path.exists(path), f'{path} is missing')
+        with open(path) as f:
+            source = f.read()
+        compile(source, path, 'exec')
+        self.assertIn('SECRET_KEY', source,
+                      f'{path} has to set a SECRET_KEY')

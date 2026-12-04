@@ -19,22 +19,34 @@ Clone this repository and install the dependencies:
 
     git clone https://github.com/python/codespeed.git
     cd codespeed
+    python -m venv .venv
+    . .venv/bin/activate
     pip install -r requirements.txt
+
+This repository serves two sites: `speed_python` (speed.python.org) and
+`speed_pypy` (speed.pypy.org). Both are ordinary Django projects, and both
+keep their deployment specific settings in a `local_settings.py` that is not
+tracked by Git. Create one from the example in the site package:
+
+    cp speed_python/local_settings.py.example speed_python/local_settings.py
+
+Then open it and replace the `SECRET_KEY` placeholder with a fresh key:
+
+    python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
 
 If you want version control integration, there are additional requirements:
 
 * Subversion needs pysvn: `python-svn`
 * Mercurial needs the package `mercurial` to clone the repo locally
 * git needs the `git` package to clone the repo
-* For Github the isodate package is required, but not git: `pip install isodate`
+* Github needs no local clone, and no extra package
 
 **Note**: For git or mercurial repos, the first time the changes view is accessed,
 Codespeed will try to clone the repo, which depending on the size of the project
 can take a long time. Please be patient.
 
-* To get started, you can use the `sample_project` directory as a starting point for your Django project, which can be normally configured by editing `sample_project/settings.py`.
-* For simplicity, you can use the default sqlite configuration, which will save
-  the data to a database named `data.db`
+* For simplicity, the example keeps the default sqlite configuration, which
+  will save the data to a database named `data.db`
 * Create the DB by typing from the root directory:
 
         python manage.py migrate
@@ -50,7 +62,9 @@ can take a long time. Please be patient.
 The codespeed installation can now be accessed by navigating to `http://localhost:8000/`.
 
 **Note**: for production, you should configure a real server like Apache or nginx (refer to the [Django docs](http://docs.djangoproject.com/en/dev/howto/deployment/)). You should also
-modify `sample_project/settings.py` and set `DEBUG = False`.
+set `DEBUG = False` and `ALLOWED_HOSTS` in your `local_settings.py`.
+Example web server configurations live in `speed_python/deploy` (nginx,
+supervisor) and `sample_project/deploy` (Apache, lighttpd).
 
 ### Running the tests
 
@@ -89,7 +103,7 @@ integration, configure the relevant fields.
 **Note**: Only executables associated to projects with a checked "track changes"
 field will be shown in the Changes and Timeline views.
 
-**Note**: Git and Mercurial need to locally clone the repository. That means that your `sample_project/repos` directory will need to be owned by the server. In the case of a typical Apache installation, you'll need to type `sudo chown www-data:www-data sample_project/repos`
+**Note**: Git and Mercurial need to locally clone the repository. That means that your site's `repos` directory will need to be owned by the server. In the case of a typical Apache installation, you'll need to type `sudo chown www-data:www-data speed_python/repos`
 
 ## Hacking on speed.python.org vs speed.pypy.org
 
@@ -120,8 +134,9 @@ section).
 
 ### Custom Settings
 
-You may override any of the default settings by setting them in
-`sample_project/settings.py`. It is strongly recommended that you only override the
+You may override any of the default settings by setting them in your site's
+`settings.py` (or, for values that differ per deployment, in its
+`local_settings.py`). It is strongly recommended that you only override the
 settings you need by importing the default settings and replacing only the
 values needed for your customizations:
 
@@ -131,8 +146,8 @@ values needed for your customizations:
 
 ### Site-wide Changes
 
-All pages inherit from the `base.html` template. To change every page on the site 
-simply edit (`sample_project/templates/codespeed/base_site.html`) and override
+All pages inherit from the `base.html` template. To change every page on the site
+simply edit (`speed_python/templates/codespeed/base_site.html`) and override
 the appropriate block:
 
 * Custom title: you may replace the default "My Speed Center" for the title
@@ -142,8 +157,8 @@ the appropriate block:
             My Project's Speed Center
         {% endblock %}
 
-* Replacing logo.svg: Place your logo in `sample_project/static/images/logo.svg`
-* Logo with custom filename: Place your logo in `sample_project/static/images/` and add a block like
+* Replacing logo.svg: Place your logo in `speed_python/static/images/logo.svg`
+* Logo with custom filename: Place your logo in `speed_python/static/images/` and add a block like
   this to `base_site.html`:
 
         {% block logo %}
@@ -153,7 +168,7 @@ the appropriate block:
   n.b. the layout will stay exactly the same for any image with a height of
   48px (any width will do)
 
-* Custom JavaScript or CSS: add your files to the `sample_project/static/js` directory
+* Custom JavaScript or CSS: add your files to the `speed_python/static/js` directory
   and extend the `extra_head` template block:
 
         {% block extra_head %}
@@ -163,11 +178,11 @@ the appropriate block:
 
 ### Specific Pages
 
-Since `sample_project/templates/codespeed` is the first entry in `settings.TEMPLATE_DIRS` you
+Since `speed_python/templates` is the first entry in the template `DIRS` you
 may override any template on the site simply by creating a new one with the
 same name.
 
-* About page: create `sample_project/templates/about.html`:
+* About page: create `speed_python/templates/about.html`:
 
         {% extends "codespeed/base_site.html" %}
         {% block title %}{{ block.super }}: About this project{% endblock %}
@@ -187,8 +202,8 @@ same name.
 
 ### Defaults
 
-The file `sample_project/settings.py` can contain customizations of
-several parameters (the file includes comments with full examples).
+The file `codespeed/settings.py` lists every parameter with a comment and a
+full example; override the ones you need in your site's `settings.py`.
 
 ### General settings
 

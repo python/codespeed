@@ -1,6 +1,8 @@
 # Django settings for a Codespeed project.
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 from codespeed.settings import *
 WEBSITE_NAME = "PyPy's Speed Center" # This name will be used in the reports RSS feed
 
@@ -105,5 +107,13 @@ DEF_BENCHMARK = 'grid'
 TIMELINE_GRID_REVISIONS = 15
 COMP_ENVIRONMENTS_DEFAULT = 'default'
 
+
+if not os.path.exists(os.path.join(BASEDIR, 'local_settings.py')):
+    # A bare import raises ModuleNotFoundError, which does not tell a new
+    # contributor what to do about it (gh-120).
+    raise ImproperlyConfigured(
+        "speed_pypy/local_settings.py is missing. Copy "
+        "speed_pypy/local_settings.py.example to it and set SECRET_KEY in it; "
+        "see the Installation section of README.md.")
 
 from .local_settings import *
