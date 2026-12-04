@@ -104,6 +104,7 @@ CHART_ORIENTATION = 'horizontal'
 DEF_BENCHMARK = 'grid'
 TIMELINE_GRID_REVISIONS = 15
 COMP_ENVIRONMENTS_DEFAULT = 'default'
+ALLOW_ANONYMOUS_POST = False
 
 
 from .local_settings import *
