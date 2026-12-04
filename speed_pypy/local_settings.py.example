@@ -1,0 +1,32 @@
+"""Per-deployment settings for speed.pypy.org.
+
+Copy this file to ``local_settings.py`` and adjust it; ``local_settings.py``
+is deliberately not tracked by Git, so every deployment (and every checkout
+you develop in) keeps its own copy.
+
+Its presence also tells ``manage.py`` which of the two sites in this
+repository to use by default -- see "Hacking on speed.python.org vs
+speed.pypy.org" in the top level README.md.
+"""
+
+# Generate one with:
+#     python -c "from django.core.management.utils import \
+#         get_random_secret_key as k; print(k())"
+SECRET_KEY = 'replace-this-with-a-random-string'
+
+# Set to False for anything that is reachable from outside your machine.
+DEBUG = True
+
+# Required once DEBUG is False, e.g. ['speed.pypy.org'].
+# ALLOWED_HOSTS = []
+
+# The default sqlite database needs no configuration. For PostgreSQL:
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'codespeed',
+#         'USER': 'codespeed',
+#         'PASSWORD': '',
+#         'HOST': 'localhost',
+#     }
+# }

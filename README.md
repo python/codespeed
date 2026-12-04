@@ -19,14 +19,27 @@ Clone this repository and install the dependencies:
 
     git clone https://github.com/python/codespeed.git
     cd codespeed
+    python -m venv .venv
+    . .venv/bin/activate
     pip install -r requirements.txt
+
+This repository serves two sites: `speed_python` (speed.python.org) and
+`speed_pypy` (speed.pypy.org). Both are ordinary Django projects, and both
+keep their deployment specific settings in a `local_settings.py` that is not
+tracked by Git. Create one from the example in the site package:
+
+    cp speed_python/local_settings.py.example speed_python/local_settings.py
+
+Then open it and replace the `SECRET_KEY` placeholder with a fresh key:
+
+    python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
 
 If you want version control integration, there are additional requirements:
 
 * Subversion needs pysvn: `python-svn`
 * Mercurial needs the package `mercurial` to clone the repo locally
 * git needs the `git` package to clone the repo
-* For Github the isodate package is required, but not git: `pip install isodate`
+* Github needs no local clone, and no extra package
 
 **Note**: For git or mercurial repos, the first time the changes view is accessed,
 Codespeed will try to clone the repo, which depending on the size of the project
@@ -52,7 +65,8 @@ can take a long time. Please be patient.
 The codespeed installation can now be accessed by navigating to `http://localhost:8000/`.
 
 **Note**: for production, you should configure a real server like Apache or nginx (refer to the [Django docs](http://docs.djangoproject.com/en/dev/howto/deployment/)). You should also
-modify `<site>/settings.py` and set `DEBUG = False`.
+set `DEBUG = False` and `ALLOWED_HOSTS` in `<site>/local_settings.py`.
+Example nginx and supervisor configurations live in `speed_python/deploy`.
 
 ### Running the tests
 
@@ -123,7 +137,8 @@ section).
 ### Custom Settings
 
 You may override any of the default settings by setting them in
-`<site>/settings.py`. It is strongly recommended that you only override the
+`<site>/settings.py` (or, for values that differ per deployment, in
+`<site>/local_settings.py`). It is strongly recommended that you only override the
 settings you need by importing the default settings and replacing only the
 values needed for your customizations:
 
@@ -165,7 +180,7 @@ the appropriate block:
 
 ### Specific Pages
 
-Since `<site>/templates/codespeed` is the first entry in `settings.TEMPLATE_DIRS` you
+Since `<site>/templates` is the first entry in the template `DIRS` you
 may override any template on the site simply by creating a new one with the
 same name.
 
@@ -189,8 +204,8 @@ same name.
 
 ### Defaults
 
-The file `<site>/settings.py` can contain customizations of
-several parameters (the file includes comments with full examples).
+The file `codespeed/settings.py` lists every parameter with a comment and a
+full example; override the ones you need in `<site>/settings.py`.
 
 ### General settings
 

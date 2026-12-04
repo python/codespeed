@@ -1,6 +1,8 @@
 # Django settings for a Codespeed project.
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 DEBUG = True
 TEMPLATE_DEBUG = DEBUG
 
@@ -37,9 +39,8 @@ MEDIA_URL = '/media/'
 
 ADMIN_MEDIA_PREFIX = '/static/admin/'
 
-# XXX Set SECRET_KEY in local_settings.py
-#with open(os.path.join(BASEDIR, 'secret_key')) as f:
-#    SECRET_KEY = f.read().strip()
+# SECRET_KEY is set in local_settings.py, which is not tracked by Git.
+# See local_settings.py.example.
 
 TEMPLATE_LOADERS = (
     'django.template.loaders.filesystem.Loader',
@@ -105,7 +106,6 @@ INSTALLED_APPS = (
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'codespeed',
-    'gunicorn',
 )
 
 STATIC_URL = '/static/'
@@ -137,5 +137,13 @@ UPLOAD_ALLOWED_IPS = {
     # ampere-one
     '217.140.101.240',
 }
+
+if not os.path.exists(os.path.join(BASEDIR, 'local_settings.py')):
+    # A bare import raises ModuleNotFoundError, which does not tell a new
+    # contributor what to do about it (gh-120).
+    raise ImproperlyConfigured(
+        "speed_python/local_settings.py is missing. Copy "
+        "speed_python/local_settings.py.example to it and set SECRET_KEY in it; "
+        "see the Installation section of README.md.")
 
 from .local_settings import *
