@@ -133,7 +133,7 @@ def gethistoricaldata(request):
         data['labels'][resname] = [rev0.tag, baseline_exe.project.name]
         baseline_results.append((resname, Result.objects.filter(
             executable=baseline_exe, revision=rev0, environment=env,
-            benchmark__source='legacy')))
+            benchmark__source='legacy').select_related('benchmark')))
         if not baseline_results[-1][1]:
             logger.error('Could not find results for {} rev="{}" env="{}"'.format(
                     baseline_exe, rev0, env))
@@ -157,7 +157,7 @@ def gethistoricaldata(request):
             # Filter to legacy only; pyperformance history can get its own panel later
             res = Result.objects.filter(
                 executable=_default_exe, revision=rev, environment=env,
-                benchmark__source='legacy')
+                benchmark__source='legacy').select_related('benchmark')
             if not res:
                 logger.info("no results for '%s' '%s' '%s'" % (str(_default_exe), str(rev), str(env)))
                 continue
@@ -188,7 +188,7 @@ def gethistoricaldata(request):
     for rev in revs:
         latest_results = Result.objects.filter(
             executable=default_exe, revision=rev, environment=env,
-            benchmark__source='legacy')
+            benchmark__source='legacy').select_related('benchmark')
         covered = plottable & {res.benchmark.name for res in latest_results}
         if covered and len(covered) >= required:
             default_results['latest'] = latest_results
