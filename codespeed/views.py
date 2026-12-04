@@ -32,7 +32,7 @@ from .images import gen_image_from_results
 
 logger = logging.getLogger(__name__)
 
-# Fraction of the plottable benchmark set a revision must have legacy results
+# Fraction of the plottable benchmark set a revision must have classic results
 # for before gethistoricaldata() will render it as the 'latest' column. Runs
 # glitch and drop individual benchmarks, so this is deliberately below 1.0.
 LATEST_MIN_COVERAGE = 0.8
@@ -133,7 +133,7 @@ def gethistoricaldata(request):
         data['labels'][resname] = [rev0.tag, baseline_exe.project.name]
         baseline_results.append((resname, Result.objects.filter(
             executable=baseline_exe, revision=rev0, environment=env,
-            benchmark__source='legacy')))
+            benchmark__source='classic')))
         if not baseline_results[-1][1]:
             logger.error('Could not find results for {} rev="{}" env="{}"'.format(
                     baseline_exe, rev0, env))
@@ -154,10 +154,10 @@ def gethistoricaldata(request):
             ).exclude(tag="").order_by('date')
         all_taggedrevs += default_taggedrevs
         for rev in default_taggedrevs:
-            # Filter to legacy only; pyperformance history can get its own panel later
+            # Filter to the classic only; pyperformance history can get its own panel later
             res = Result.objects.filter(
                 executable=_default_exe, revision=rev, environment=env,
-                benchmark__source='legacy')
+                benchmark__source='classic')
             if not res:
                 logger.info("no results for '%s' '%s' '%s'" % (str(_default_exe), str(rev), str(env)))
                 continue
@@ -176,26 +176,26 @@ def gethistoricaldata(request):
     revs = Revision.objects.filter(
         branch=default_branch).order_by('-date')[:100]
     # The benchmarks the plots can actually use: those the baseline and every
-    # tagged revision all have legacy results for. A benchmark missing from any
+    # tagged revision all have classic results for. A benchmark missing from any
     # of them is dropped client side, so it cannot count towards coverage.
     plottable = {res.benchmark.name for res in baseline_results[0][1]}
     for tag in data['tagged_revs']:
         plottable &= {res.benchmark.name for res in default_results[tag]}
     required = len(plottable) * LATEST_MIN_COVERAGE
 
-    # Accept a revision as 'latest' only once its legacy run has covered enough
+    # Accept a revision as 'latest' only once its classic run has covered enough
     # of that set, otherwise fall back to the previous one that has.
     for rev in revs:
         latest_results = Result.objects.filter(
             executable=default_exe, revision=rev, environment=env,
-            benchmark__source='legacy')
+            benchmark__source='classic')
         covered = plottable & {res.benchmark.name for res in latest_results}
         if covered and len(covered) >= required:
             default_results['latest'] = latest_results
             break
         logger.info(
             "skipping '%s' as 'latest': %d of %d plottable benchmarks have "
-            "legacy results for '%s'" % (
+            "classic results for '%s'" % (
                 str(rev), len(covered), len(plottable), str(env)))
     else:
         logger.error(
@@ -242,12 +242,12 @@ def _normalize_exe_key(key):
 def _parse_ben_param(ben_val):
     """Parse the ben= query parameter. Returns a queryset/list or None for 'all'.
 
-    Accepts: 'all', source slugs ('legacy', 'pyperformance', 'legacy,pyperformance'),
-    or comma-separated numeric IDs (legacy behaviour).
+    Accepts: 'all', source slugs ('classic', 'pyperformance',
+    'classic,pyperformance'), or comma-separated numeric IDs.
     """
     if not ben_val or ben_val == 'all':
         return None  # caller interprets None as "all benchmarks"
-    parts = [p for p in ben_val.split(',') if p]
+    parts = [Benchmark.normalize_source(p) for p in ben_val.split(',') if p]
     source_vals = {sv for sv, _ in Benchmark.S_TYPES}
     if parts and all(p in source_vals for p in parts):
         return list(Benchmark.objects.filter(source__in=parts))

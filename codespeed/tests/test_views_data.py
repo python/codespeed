@@ -294,12 +294,18 @@ class TestParseBenchmarkIdent(TestCase):
             parse_benchmark_ident('mybenchmark.pyperformance'),
             ('mybenchmark', 'pyperformance'))
         self.assertEqual(
-            parse_benchmark_ident('mybenchmark.legacy'),
-            ('mybenchmark', 'legacy'))
+            parse_benchmark_ident('mybenchmark.classic'),
+            ('mybenchmark', 'classic'))
 
-    def test_bare_legacy_name_without_dot(self):
-        Benchmark.objects.create(name='ai', source='legacy')
-        self.assertEqual(parse_benchmark_ident('ai'), ('ai', 'legacy'))
+    def test_former_source_name_is_an_alias(self):
+        # Permalinks from before the rename still say '.legacy'
+        self.assertEqual(
+            parse_benchmark_ident('mybenchmark.' + 'legacy'),
+            ('mybenchmark', 'classic'))
+
+    def test_bare_classic_name_without_dot(self):
+        Benchmark.objects.create(name='ai', source='classic')
+        self.assertEqual(parse_benchmark_ident('ai'), ('ai', 'classic'))
 
     def test_bare_pyperformance_name_containing_dot(self):
         # Regression test: this name contains a dot but isn't a valid
@@ -310,16 +316,16 @@ class TestParseBenchmarkIdent(TestCase):
             parse_benchmark_ident('base16_large.pyperf'),
             ('base16_large.pyperf', 'pyperformance'))
 
-    def test_unknown_name_falls_back_to_legacy(self):
+    def test_unknown_name_falls_back_to_classic(self):
         self.assertEqual(
             parse_benchmark_ident('nosuchbenchmark'),
-            ('nosuchbenchmark', 'legacy'))
+            ('nosuchbenchmark', 'classic'))
 
-    def test_ambiguous_name_across_sources_falls_back_to_legacy(self):
-        Benchmark.objects.create(name='float', source='legacy')
+    def test_ambiguous_name_across_sources_falls_back_to_classic(self):
+        Benchmark.objects.create(name='float', source='classic')
         Benchmark.objects.create(name='float', source='pyperformance')
         self.assertEqual(
-            parse_benchmark_ident('float'), ('float', 'legacy'))
+            parse_benchmark_ident('float'), ('float', 'classic'))
 
 
 class TestGetDefaultEnvironment(TestCase):

@@ -176,9 +176,11 @@ class Executable(models.Model):
 
 class Benchmark(models.Model):
     S_TYPES = (
-        ('legacy', 'Legacy'),
+        ('classic', 'classic'),
         ('pyperformance', 'PyPerformance'),
     )
+    # Former source names, still accepted from uploaders and old permalinks
+    SOURCE_ALIASES = {'legacy': 'classic'}
     D_TYPES = (
         ('U', 'Mean'),
         ('M', 'Median'),
@@ -189,7 +191,7 @@ class Benchmark(models.Model):
         'self', on_delete=models.CASCADE, verbose_name="parent",
         help_text="allows to group benchmarks in hierarchies",
         null=True, blank=True, default=None)
-    source = models.CharField(max_length=14, choices=S_TYPES, default='legacy')
+    source = models.CharField(max_length=14, choices=S_TYPES, default='classic')
     data_type = models.CharField(max_length=1, choices=D_TYPES, default='U')
     description = models.CharField(max_length=300, blank=True)
     units_title = models.CharField(max_length=30, default='Time')
@@ -197,6 +199,10 @@ class Benchmark(models.Model):
     lessisbetter = models.BooleanField("Less is better", default=True)
     default_on_comparison = models.BooleanField(
         "Default on comparison page", default=True)
+
+    @classmethod
+    def normalize_source(cls, source):
+        return cls.SOURCE_ALIASES.get(source, source)
 
     class Meta:
         unique_together = (('name', 'source'),)

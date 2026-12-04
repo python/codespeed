@@ -30,7 +30,7 @@ class TestAddResult(TestCase):
             'benchmark': 'float',
             'environment': 'Dual Core',
             'result_value': 456,
-            'source': 'legacy',
+            'source': 'classic',
         }
 
     def test_add_correct_result(self):
@@ -44,7 +44,7 @@ class TestAddResult(TestCase):
         # Check that the data was correctly saved
         e = Environment.objects.get(name='Dual Core')
         b = Benchmark.objects.get(name='float')
-        self.assertEqual(b.source, "legacy")
+        self.assertEqual(b.source, "classic")
         self.assertEqual(b.units, "seconds")
         self.assertEqual(b.lessisbetter, True)
         p = Project.objects.get(name='MyProject')
@@ -106,7 +106,7 @@ class TestAddResult(TestCase):
     def test_empty_argument(self):
         """Should respond 400 when a POST request has an empty argument"""
         for key in self.data:
-            if key == 'source':  # optional, defaults to 'legacy'
+            if key == 'source':  # optional, defaults to 'classic'
                 continue
             backup = self.data[key]
             self.data[key] = ""
@@ -120,7 +120,7 @@ class TestAddResult(TestCase):
     def test_missing_argument(self):
         """Should respond 400 when a POST request is missing an argument"""
         for key in list(self.data):
-            if key == 'source':  # optional, defaults to 'legacy'
+            if key == 'source':  # optional, defaults to 'classic'
                 continue
             backup = self.data[key]
             del self.data[key]
@@ -196,14 +196,23 @@ class TestAddResult(TestCase):
         b = Benchmark.objects.get(name='newbench')
         self.assertEqual(b.source, 'pyperformance')
 
-    def test_source_defaults_to_legacy(self):
-        """A payload without a source creates a 'legacy' Benchmark"""
+    def test_source_defaults_to_classic(self):
+        """A payload without a source creates a 'classic' Benchmark"""
         modified_data = copy.deepcopy(self.data)
         del modified_data['source']
         response = self.client.post(self.path, modified_data)
         self.assertEqual(response.status_code, 202)
         b = Benchmark.objects.get(name='float')
-        self.assertEqual(b.source, 'legacy')
+        self.assertEqual(b.source, 'classic')
+
+    def test_former_source_name_is_accepted(self):
+        """Uploaders still sending the pre-rename source name are mapped"""
+        modified_data = copy.deepcopy(self.data)
+        modified_data['source'] = 'legacy'
+        response = self.client.post(self.path, modified_data)
+        self.assertEqual(response.status_code, 202)
+        b = Benchmark.objects.get(name='float')
+        self.assertEqual(b.source, 'classic')
 
     def test_same_name_different_source_are_distinct(self):
         """The same name in a different suite is a separate Benchmark"""
@@ -212,10 +221,10 @@ class TestAddResult(TestCase):
         modified_data['source'] = 'pyperformance'
         self.client.post(self.path, modified_data)
 
-        legacy = Benchmark.objects.get(name='float', source='legacy')
+        suite2010 = Benchmark.objects.get(name='float', source='classic')
         pyperf = Benchmark.objects.get(name='float', source='pyperformance')
-        self.assertNotEqual(legacy.pk, pyperf.pk)
-        self.assertEqual(legacy.results.count(), 1)
+        self.assertNotEqual(suite2010.pk, pyperf.pk)
+        self.assertEqual(suite2010.results.count(), 1)
         self.assertEqual(pyperf.results.count(), 1)
 
     def test_invalid_source_rejected(self):
@@ -255,7 +264,7 @@ class TestAddJSONResults(TestCase):
              'benchmark': 'Richards',
              'environment': 'bigdog',
              'result_value': 456,
-             'source': 'legacy'},
+             'source': 'classic'},
             {'commitid': '456',
              'project': 'pypy',
              'branch': 'default',
@@ -263,7 +272,7 @@ class TestAddJSONResults(TestCase):
              'benchmark': 'Richards',
              'environment': 'bigdog',
              'result_value': 457,
-             'source': 'legacy'},
+             'source': 'classic'},
             {'commitid': '456',
              'project': 'pypy',
              'branch': 'default',
@@ -271,7 +280,7 @@ class TestAddJSONResults(TestCase):
              'benchmark': 'Richards2',
              'environment': 'bigdog',
              'result_value': 34,
-             'source': 'legacy'},
+             'source': 'classic'},
             {'commitid': '789',
              'project': 'pypy',
              'branch': 'default',
@@ -279,7 +288,7 @@ class TestAddJSONResults(TestCase):
              'benchmark': 'Richards',
              'environment': 'bigdog',
              'result_value': 458,
-             'source': 'legacy'},
+             'source': 'classic'},
         ]
 
     def test_get_returns_405(self):
@@ -301,7 +310,7 @@ class TestAddJSONResults(TestCase):
         # Check that the data was correctly saved
         e = Environment.objects.get(name='bigdog')
         b = Benchmark.objects.get(name='Richards')
-        self.assertEqual(b.source, "legacy")
+        self.assertEqual(b.source, "classic")
         self.assertEqual(b.units, "seconds")
         self.assertEqual(b.lessisbetter, True)
         p = Project.objects.get(name='pypy')
@@ -356,7 +365,7 @@ class TestAddJSONResults(TestCase):
         '''Should return 400 when making a request with an empty argument'''
         data = self.data[1]
         for key in data:
-            if key == 'source':  # optional, defaults to 'legacy'
+            if key == 'source':  # optional, defaults to 'classic'
                 continue
             backup = data[key]
             data[key] = ""
@@ -372,7 +381,7 @@ class TestAddJSONResults(TestCase):
         '''Should return 400 when making a request with a missing argument'''
         data = self.data[2]
         for key in list(data):
-            if key == 'source':  # optional, defaults to 'legacy'
+            if key == 'source':  # optional, defaults to 'classic'
                 continue
             backup = data[key]
             del data[key]
@@ -523,19 +532,19 @@ class TestTimeline(TestCase):
         response = self.client.get(reverse('timeline'))
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context['grid_revisions'])
-        self.assertNotContains(response, 'class="togglefold">Legacy</a>')
+        self.assertNotContains(response, 'class="togglefold">classic</a>')
         self.assertContains(response, 'grid_revisions: null')
 
     def test_source_fold_with_several_sources(self):
         Benchmark.objects.create(name='float', source='pyperformance')
         # Suites are rendered folded, except the one of the selected benchmark
         response = self.client.get(reverse('timeline'))
-        self.assertContains(response, 'class="togglefold folded">Legacy</a>')
+        self.assertContains(response, 'class="togglefold folded">classic</a>')
         self.assertContains(
             response, 'class="togglefold folded">PyPerformance</a>')
         response = self.client.get(
             reverse('timeline'), {'ben': 'float.pyperformance'})
-        self.assertContains(response, 'class="togglefold folded">Legacy</a>')
+        self.assertContains(response, 'class="togglefold folded">classic</a>')
         self.assertContains(response, 'class="togglefold">PyPerformance</a>')
 
     @override_settings(TIMELINE_GRID_REVISIONS=25)
@@ -614,11 +623,18 @@ class TestComparison(TestCase):
         self.assertContains(
             response, 'class="togglefold folded">PyPerformance</a>')
 
+    def test_former_source_name_in_ben_param(self):
+        """Permalinks from before the rename still say ben=legacy"""
+        from codespeed.views import _parse_ben_param
+        Benchmark.objects.create(name='float', source='pyperformance')
+        self.assertEqual(
+            {b.source for b in _parse_ben_param('legacy')}, {'classic'})
+
     def test_benchmarks_grouped_by_source_with_several_sources(self):
         Benchmark.objects.create(name='float', source='pyperformance')
         response = self.client.get(self.path)
         self.assertEqual(list(response.context['benchmarks']),
-                         ['Legacy', 'PyPerformance'])
+                         ['classic', 'PyPerformance'])
 
 
 @override_settings(ALLOW_ANONYMOUS_POST=True)
@@ -634,7 +650,7 @@ class TestReports(TestCase):
             'benchmark': 'float',
             'environment': 'Dual Core',
             'result_value': 200,
-            'source': 'legacy',
+            'source': 'classic',
         }
         resp = self.client.post(reverse('add-result'),
                                 self.data)
