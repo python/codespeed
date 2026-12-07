@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from setuptools import setup, find_packages
 
 setup(
@@ -11,8 +13,9 @@ setup(
     keywords=['benchmarking', 'visualization'],
     python_requires='>=3.10',
     install_requires=['django', 'isodate', 'matplotlib'],
-    packages=find_packages(exclude=['ez_setup', 'speed_python', 'speed_pypy']),
-    long_description='README.md',
+    packages=find_packages(exclude=['speed_python', 'speed_pypy']),
+    long_description=Path(__file__).with_name('README.md').read_text(
+        encoding='utf-8'),
     long_description_content_type="text/markdown",
     description='A web application to monitor and analyze the performance of your code',
     include_package_data=True,

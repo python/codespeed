@@ -86,10 +86,10 @@ class HomeView(TemplateView):
                 name=settings.DEF_BASELINES[0]['executable'])
             context['baseline'] = baseline_exe
             def_name = settings.DEF_EXECUTABLES[0]['name']
-            def_project = Project.objects.get(name=settings.DEF_EXECUTABLES[0]['project'])
+            def_project = Project.objects.get(
+                name=settings.DEF_EXECUTABLES[0]['project'])
             default_exe = Executable.objects.get(name=def_name,
-                                                 project=def_project,
-                                                )
+                                                 project=def_project)
             context['default_exe'] = default_exe
             return context
         except Exception as e:
@@ -122,7 +122,7 @@ def gethistoricaldata(request):
     for b in settings.DEF_BASELINES:
         baseline_exe = Executable.objects.get(
             name=b['executable'])
-        tag=b['revision']
+        tag = b['revision']
         rev = Revision.objects.filter(branch__project=baseline_exe.project, tag=tag)
         if len(rev) < 1:
             return HttpResponse(json.dumps(
@@ -154,16 +154,19 @@ def gethistoricaldata(request):
             ).exclude(tag="").order_by('date')
         all_taggedrevs += default_taggedrevs
         for rev in default_taggedrevs:
-            # Filter to the classic only; pyperformance history can get its own panel later
+            # Filter to the classic only; pyperformance history can get its own
+            # panel later
             res = Result.objects.filter(
                 executable=_default_exe, revision=rev, environment=env,
                 benchmark__source='classic')
             if not res:
-                logger.info("no results for '%s' '%s' '%s'" % (str(_default_exe), str(rev), str(env)))
+                logger.info("no results for '%s' '%s' '%s'" % (
+                    str(_default_exe), str(rev), str(env)))
                 continue
             default_results[rev.tag] = res
             data['labels'][rev.tag] = [rev.tag, _default_exe.project.name]
-    data['tagged_revs'] = [rev.tag for rev in all_taggedrevs if rev.tag in default_results]
+    data['tagged_revs'] = [
+        rev.tag for rev in all_taggedrevs if rev.tag in default_results]
     # Fetch data for latest results
     executable = settings.DEF_EXECUTABLES[0]
     def_name = executable['name']
@@ -225,7 +228,7 @@ def gethistoricaldata(request):
         for res in resset:
             if res == 0:
                 continue
-            if not res.benchmark.name in data['results']:
+            if res.benchmark.name not in data['results']:
                 continue
             data['results'][res.benchmark.name][resname] = res.value
         data['tagged_revs'].insert(0, resname)
@@ -361,13 +364,13 @@ def comparison(request):
                 if key in exekeys:
                     checkedexecutables.append(key)
                 else:
-                    #TODO: log
+                    # TODO: log
                     pass
             except Executable.DoesNotExist:
-                #TODO: log
+                # TODO: log
                 pass
             except Revision.DoesNotExist:
-                #TODO: log
+                # TODO: log
                 pass
     if not checkedexecutables:
         if hasattr(settings, 'DEF_EXECUTABLES') and settings.DEF_EXECUTABLES:
@@ -454,7 +457,7 @@ def comparison(request):
                 checkedexecutables.remove(selectedbaseline)
             except ValueError:
                 pass  # The selected baseline was not checked
-        except:
+        except Exception:
             pass  # Keep "none" as default baseline
 
     if selectedbaseline == "none" and 'bas' not in data:
@@ -503,7 +506,8 @@ def comparison(request):
         'selecteddirection': selecteddirection
     })
 
-def get_setting(name, default = None):
+
+def get_setting(name, default=None):
     if hasattr(settings, name):
         return getattr(settings, name)
     else:
@@ -560,15 +564,17 @@ def gettimelinedata(request):
     if next_benchmarks is not False:
         next_benchmarks = int(next_benchmarks)
 
-    resp = StreamingHttpResponse(stream_timeline(baseline_exe, baseline_rev, benchmarks, data,
-                                                 environments, executables, number_of_revs,
-                                                 next_benchmarks, date_range),
-                                 content_type='application/json')
+    resp = StreamingHttpResponse(
+        stream_timeline(baseline_exe, baseline_rev, benchmarks, data,
+                        environments, executables, number_of_revs,
+                        next_benchmarks, date_range),
+        content_type='application/json')
     return resp
 
 
-def stream_timeline(baseline_exe, baseline_rev, benchmarks, data, environments, executables,
-                    number_of_revs, next_benchmarks, date_range=(None, None)):
+def stream_timeline(baseline_exe, baseline_rev, benchmarks, data, environments,
+                    executables, number_of_revs, next_benchmarks,
+                    date_range=(None, None)):
     yield '{"timelines": ['
     num_results = {"results": 0}
     num_benchmark = 0
@@ -583,9 +589,9 @@ def stream_timeline(baseline_exe, baseline_rev, benchmarks, data, environments, 
         num_benchmark += 1
 
         if not next_benchmarks or num_benchmark > next_benchmarks:
-            result = get_timeline_for_benchmark(baseline_exe, baseline_rev, bench, environments,
-                                                executables, number_of_revs, num_results,
-                                                date_range)
+            result = get_timeline_for_benchmark(
+                baseline_exe, baseline_rev, bench, environments, executables,
+                number_of_revs, num_results, date_range)
             if result != "":
                 transmitted_benchmarks += 1
                 yield result
@@ -601,14 +607,17 @@ def stream_timeline(baseline_exe, baseline_rev, benchmarks, data, environments, 
     else:
         not_first = ', "first": true'
 
-    if num_results['results'] == 0 and data['ben'] != 'show_none' and not next_benchmarks:
-        yield ']' + not_first + next_page + ', "error":"No data found for the selected options"}\n'
+    if (num_results['results'] == 0 and data['ben'] != 'show_none'
+            and not next_benchmarks):
+        yield (']' + not_first + next_page +
+               ', "error":"No data found for the selected options"}\n')
     else:
         yield ']' + not_first + next_page + ', "error":"None"}\n'
 
 
-def get_timeline_for_benchmark(baseline_exe, baseline_rev, bench, environments, executables,
-                               number_of_revs, num_results, date_range=(None, None)):
+def get_timeline_for_benchmark(baseline_exe, baseline_rev, bench, environments,
+                               executables, number_of_revs, num_results,
+                               date_range=(None, None)):
     start, end = date_range
     lessisbetter = bench.lessisbetter and ' (less is better)' or ' (more is better)'
     timeline = {
@@ -664,7 +673,8 @@ def get_timeline_for_benchmark(baseline_exe, baseline_rev, bench, environments, 
                         results.append([
                             res.revision.date.strftime('%Y/%m/%d %H:%M:%S %z'),
                             res.value, val_max, q3, q1, val_min,
-                            res.revision.get_short_commitid(), res.revision.tag, branch.name,
+                            res.revision.get_short_commitid(), res.revision.tag,
+                            branch.name,
                             res.suite_version,
                         ])
                     else:
@@ -674,11 +684,14 @@ def get_timeline_for_benchmark(baseline_exe, baseline_rev, bench, environments, 
                         results.append([
                             res.revision.date.strftime('%Y/%m/%d %H:%M:%S %z'),
                             res.value, std_dev,
-                            res.revision.get_short_commitid(), res.revision.tag, branch.name,
+                            res.revision.get_short_commitid(), res.revision.tag,
+                            branch.name,
                             res.suite_version,
                         ])
-                # Key is "exe_id:env_id" so multiple environments render as separate series
-                timeline['branches'][branch.name][f"{executable.id}:{environment.id}"] = results
+                # Key is "exe_id:env_id" so multiple environments render as
+                # separate series
+                key = f"{executable.id}:{environment.id}"
+                timeline['branches'][branch.name][key] = results
                 append = True
     if baseline_rev is not None and append:
         try:
@@ -848,7 +861,8 @@ def timeline(request):
     executables = {}
     for proj in Project.objects.filter(track=True):
         executables[proj] = Executable.objects.filter(project=proj)
-    use_median_bands = hasattr(settings, 'USE_MEDIAN_BANDS') and settings.USE_MEDIAN_BANDS
+    use_median_bands = (hasattr(settings, 'USE_MEDIAN_BANDS')
+                        and settings.USE_MEDIAN_BANDS)
     grid_revisions = get_setting('TIMELINE_GRID_REVISIONS', None)
     if grid_revisions and grid_revisions not in lastrevisions:
         lastrevisions = sorted(lastrevisions + [grid_revisions])
@@ -1046,7 +1060,8 @@ def changes(request):
             projectmatrix[e.id] = e.project.name
     projectmatrix = json.dumps(projectmatrix)
 
-    all_commitids = [rev.commitid for revisions in revisionlists.values() for rev in revisions]
+    all_commitids = [rev.commitid for revisions in revisionlists.values()
+                     for rev in revisions]
     env_has_results = {}
     for env in enviros:
         has = set(Result.objects.filter(
@@ -1192,7 +1207,7 @@ def add_json_results(request):
     unique_reports = set()
     for (i, result) in enumerate(data):
         logger.debug("add_json_results: save item %d." % i)
-        response, error = save_result(result, update_repo=(i==0))
+        response, error = save_result(result, update_repo=(i == 0))
         if error:
             logger.debug(
                 "add_json_results: could not save item %d because %s" % (
@@ -1205,6 +1220,7 @@ def add_json_results(request):
         create_report_if_enough_data(rep[0], rep[1], rep[2])
 
     return HttpResponse("All result data saved successfully", status=202)
+
 
 def django_has_content_type():
     return (django.VERSION[0] > 1 or
@@ -1251,6 +1267,7 @@ def _get_current_commit():
         ).decode().strip()
     except Exception:
         return None
+
 
 _CURRENT_COMMIT = _get_current_commit()
 

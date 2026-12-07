@@ -1,8 +1,10 @@
 # Django settings for a Codespeed project.
 import os
 
-from codespeed.settings import *
-WEBSITE_NAME = "PyPy's Speed Center" # This name will be used in the reports RSS feed
+from codespeed.settings import *  # noqa: F401,F403
+
+# This name will be used in the reports RSS feed
+WEBSITE_NAME = "PyPy's Speed Center"
 
 DEBUG = True
 
@@ -27,13 +29,11 @@ DATABASES = {
     }
 }
 
-DEFAULT_AUTO_FIELD='django.db.models.AutoField'
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 TIME_ZONE = 'America/Chicago'
 
 LANGUAGE_CODE = 'en-us'
-
-SITE_ID = 1
 
 USE_I18N = False
 
@@ -82,7 +82,6 @@ INSTALLED_APPS = (
 )
 
 
-STATIC_URL = '/static/'
 STATIC_URL = 'https://speed.pypy.org/static/'
 STATIC_ROOT = os.path.join(BASEDIR, "sitestatic")
 STATICFILES_DIRS = (
@@ -107,4 +106,4 @@ COMP_ENVIRONMENTS_DEFAULT = 'default'
 ALLOW_ANONYMOUS_POST = False
 
 
-from .local_settings import *
+from .local_settings import *  # noqa: E402,F401,F403
