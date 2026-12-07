@@ -32,7 +32,9 @@ If you want version control integration, there are additional requirements:
 Codespeed will try to clone the repo, which depending on the size of the project
 can take a long time. Please be patient.
 
-* To get started, you can use the `sample_project` directory as a starting point for your Django project, which can be normally configured by editing `sample_project/settings.py`.
+* The repository holds two Django site packages, `speed_python` and `speed_pypy`.
+  `<site>` below stands for the one you are working with. It is configured by
+  editing `<site>/settings.py`.
 * For simplicity, you can use the default sqlite configuration, which will save
   the data to a database named `data.db`
 * Create the DB by typing from the root directory:
@@ -50,7 +52,7 @@ can take a long time. Please be patient.
 The codespeed installation can now be accessed by navigating to `http://localhost:8000/`.
 
 **Note**: for production, you should configure a real server like Apache or nginx (refer to the [Django docs](http://docs.djangoproject.com/en/dev/howto/deployment/)). You should also
-modify `sample_project/settings.py` and set `DEBUG = False`.
+modify `<site>/settings.py` and set `DEBUG = False`.
 
 ### Running the tests
 
@@ -89,7 +91,7 @@ integration, configure the relevant fields.
 **Note**: Only executables associated to projects with a checked "track changes"
 field will be shown in the Changes and Timeline views.
 
-**Note**: Git and Mercurial need to locally clone the repository. That means that your `sample_project/repos` directory will need to be owned by the server. In the case of a typical Apache installation, you'll need to type `sudo chown www-data:www-data sample_project/repos`
+**Note**: Git and Mercurial need to locally clone the repository. That means that your `<site>/repos` directory will need to be owned by the server. In the case of a typical Apache installation, you'll need to type `sudo chown www-data:www-data <site>/repos`
 
 ## Hacking on speed.python.org vs speed.pypy.org
 
@@ -121,7 +123,7 @@ section).
 ### Custom Settings
 
 You may override any of the default settings by setting them in
-`sample_project/settings.py`. It is strongly recommended that you only override the
+`<site>/settings.py`. It is strongly recommended that you only override the
 settings you need by importing the default settings and replacing only the
 values needed for your customizations:
 
@@ -132,7 +134,7 @@ values needed for your customizations:
 ### Site-wide Changes
 
 All pages inherit from the `base.html` template. To change every page on the site 
-simply edit (`sample_project/templates/codespeed/base_site.html`) and override
+simply edit (`<site>/templates/codespeed/base_site.html`) and override
 the appropriate block:
 
 * Custom title: you may replace the default "My Speed Center" for the title
@@ -142,8 +144,8 @@ the appropriate block:
             My Project's Speed Center
         {% endblock %}
 
-* Replacing logo.svg: Place your logo in `sample_project/static/images/logo.svg`
-* Logo with custom filename: Place your logo in `sample_project/static/images/` and add a block like
+* Replacing logo.svg: Place your logo in `<site>/static/images/logo.svg`
+* Logo with custom filename: Place your logo in `<site>/static/images/` and add a block like
   this to `base_site.html`:
 
         {% block logo %}
@@ -153,7 +155,7 @@ the appropriate block:
   n.b. the layout will stay exactly the same for any image with a height of
   48px (any width will do)
 
-* Custom JavaScript or CSS: add your files to the `sample_project/static/js` directory
+* Custom JavaScript or CSS: add your files to the `<site>/static/js` directory
   and extend the `extra_head` template block:
 
         {% block extra_head %}
@@ -163,11 +165,11 @@ the appropriate block:
 
 ### Specific Pages
 
-Since `sample_project/templates/codespeed` is the first entry in `settings.TEMPLATE_DIRS` you
+Since `<site>/templates/codespeed` is the first entry in `settings.TEMPLATE_DIRS` you
 may override any template on the site simply by creating a new one with the
 same name.
 
-* About page: create `sample_project/templates/about.html`:
+* About page: create `<site>/templates/about.html`:
 
         {% extends "codespeed/base_site.html" %}
         {% block title %}{{ block.super }}: About this project{% endblock %}
@@ -187,7 +189,7 @@ same name.
 
 ### Defaults
 
-The file `sample_project/settings.py` can contain customizations of
+The file `<site>/settings.py` can contain customizations of
 several parameters (the file includes comments with full examples).
 
 ### General settings
