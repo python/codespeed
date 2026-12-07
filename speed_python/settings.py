@@ -1,8 +1,9 @@
 # Django settings for a Codespeed project.
 import os
 
+from codespeed.settings import *  # noqa: F401,F403
+
 DEBUG = True
-TEMPLATE_DEBUG = DEBUG
 
 BASEDIR = os.path.abspath(os.path.dirname(__file__))
 TOPDIR = os.path.split(BASEDIR)[1]
@@ -21,13 +22,11 @@ DATABASES = {
         'NAME': os.path.join(BASEDIR, 'data.db'),
     }
 }
-DEFAULT_AUTO_FIELD='django.db.models.AutoField'
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 TIME_ZONE = 'America/Chicago'
 
 LANGUAGE_CODE = 'en-us'
-
-SITE_ID = 1
 
 USE_I18N = False
 
@@ -35,16 +34,9 @@ MEDIA_ROOT = os.path.join(BASEDIR, "media")
 
 MEDIA_URL = '/media/'
 
-ADMIN_MEDIA_PREFIX = '/static/admin/'
-
 # XXX Set SECRET_KEY in local_settings.py
-#with open(os.path.join(BASEDIR, 'secret_key')) as f:
-#    SECRET_KEY = f.read().strip()
-
-TEMPLATE_LOADERS = (
-    'django.template.loaders.filesystem.Loader',
-    'django.template.loaders.app_directories.Loader',
-)
+# with open(os.path.join(BASEDIR, 'secret_key')) as f:
+#     SECRET_KEY = f.read().strip()
 
 MIDDLEWARE = (
     'django.middleware.common.CommonMiddleware',
@@ -68,8 +60,8 @@ if DEBUG:
 
         def process_exception(self, request, exception):
             logging.error("Unhandled Exception on request for %s\n%s" %
-                                 (request.build_absolute_uri(),
-                                  traceback.format_exc()))
+                          (request.build_absolute_uri(),
+                           traceback.format_exc()))
     # And add it to the middleware classes
     MIDDLEWARE += ('speed_python.settings.LogUncatchedErrors',)
 
@@ -105,7 +97,6 @@ INSTALLED_APPS = (
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'codespeed',
-    'gunicorn',
 )
 
 STATIC_URL = '/static/'
@@ -113,9 +104,6 @@ STATIC_ROOT = os.path.join(BASEDIR, "sitestatic")
 STATICFILES_DIRS = (
     os.path.join(BASEDIR, 'static'),
 )
-
-# Codespeed settings that can be overwritten here.
-from codespeed.settings import *
 
 HOME_GEOMEAN_SERIES = [
     {'executable': 'lto-pgo',
@@ -138,4 +126,4 @@ UPLOAD_ALLOWED_IPS = {
     '217.140.101.240',
 }
 
-from .local_settings import *
+from .local_settings import *  # noqa: E402,F401,F403
