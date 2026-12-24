@@ -276,10 +276,10 @@ def get_benchmark_results(data):
 
 
 def get_num_revs_and_benchmarks(data):
-    if data['ben'] == 'grid':
+    if data.get('ben') == 'grid':
         benchmarks = Benchmark.objects.all().order_by('name')
         number_of_revs = 15
-    elif data['ben'] == 'show_none':
+    elif data.get('ben', '') in ('', 'show_none'):
         benchmarks = []
         number_of_revs = int(data.get('revs', 10))
     else:

@@ -545,7 +545,7 @@ def gettimelinedata(request):
 
     number_of_revs, benchmarks = get_num_revs_and_benchmarks(data)
     date_range = get_date_range(data)
-    if date_range[0] and data['ben'] != 'grid':
+    if date_range[0] and data.get('ben') != 'grid':
         # A start date asks for everything since then, not the last N
         number_of_revs = TIMELINE_MAX_RANGE_RESULTS
 
@@ -601,7 +601,7 @@ def stream_timeline(baseline_exe, baseline_rev, benchmarks, data, environments, 
     else:
         not_first = ', "first": true'
 
-    if num_results['results'] == 0 and data['ben'] != 'show_none' and not next_benchmarks:
+    if num_results['results'] == 0 and data.get('ben', '') not in ('', 'show_none') and not next_benchmarks:
         yield ']' + not_first + next_page + ', "error":"No data found for the selected options"}\n'
     else:
         yield ']' + not_first + next_page + ', "error":"None"}\n'
@@ -818,7 +818,7 @@ def timeline(request):
     elif len(benchmarks) >= get_setting('TIMELINE_GRID_LIMIT', 30):
         defaultbenchmark = 'show_none'
 
-    if 'ben' in data and data['ben'] != defaultbenchmark:
+    if data.get('ben') and data['ben'] != defaultbenchmark:
         if data['ben'] == "show_none":
             defaultbenchmark = data['ben']
         else:

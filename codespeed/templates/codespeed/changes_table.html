@@ -26,7 +26,7 @@
 </tfoot>
 <tbody>
 {% for row in units.rows|dictsort:"bench_name"|dictsort:"bench_source" %}
-  <tr data-change="{{ row.change|fix_infinity }}" data-trend="{{ row.trend|fix_infinity }}">
+  <tr{% if row.bench_source %} data-ident="{{ row.bench_name }}.{{ row.bench_source }}"{% endif %} data-change="{{ row.change|fix_infinity }}" data-trend="{{ row.trend|fix_infinity }}">
     <td title="{{ row.bench_description }}">{{ row.bench_name }}</td>
     <td>{{ row.result|floatformat:units.precission }}</td>
     {% if units.has_stddev %}<td>{{ row.std_dev|floatformat:units.precission }}</td>

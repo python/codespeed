@@ -15,7 +15,7 @@ function getConfiguration(revision) {
 }
 
 function permalinkToTimeline(benchmark, environment) {
-    window.location=window.TIMELINE_URL + "?ben=" + benchmark + "&env=" + environment;
+    window.location=window.TIMELINE_URL + "?ben=" + encodeURIComponent(benchmark) + "&env=" + environment;
 }
 
 //colors number based on a threshold
@@ -57,7 +57,7 @@ function updateTable() {
         //Add permalink events to table rows
         .on("click", "tr", function() {
             var environment = $("input[name='environment']:checked").val();
-            permalinkToTimeline($(this).children("td:eq(0)").text(), environment);
+            permalinkToTimeline($(this).data("ident") || $(this).children("td:eq(0)").text(), environment);
         })
         //Add hover effect to rows
         .on("mouseenter mouseleave", "tr", function() {
