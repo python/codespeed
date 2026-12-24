@@ -547,6 +547,32 @@ class TestTimeline(TestCase):
         self.assertContains(response, 'class="togglefold folded">classic</a>')
         self.assertContains(response, 'class="togglefold">PyPerformance</a>')
 
+    def test_bare_name_of_other_source(self):
+        """A bare name that is not a classic benchmark selects its own suite"""
+        Benchmark.objects.create(name='base16_small', source='pyperformance')
+        response = self.client.get(reverse('timeline'), {'ben': 'base16_small'})
+        self.assertContains(response, 'benchmark: "base16_small.pyperformance"')
+
+    def test_empty_ben(self):
+        """An empty ben= is not a 404, for the page or for its data"""
+        response = self.client.get(reverse('timeline'), {'ben': ''})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(
+            reverse('gettimelinedata'), {'exe': '1', 'env': '1', 'ben': ''})
+        self.assertEqual(response.status_code, 200)
+        responsedata = json.loads(response.getvalue().decode())
+        self.assertEqual(responsedata['error'], 'None')
+        self.assertEqual(responsedata['timelines'], [])
+
+    def test_changes_rows_link_with_source(self):
+        """Changes rows carry the full ident for their timeline link"""
+        rev = Revision.objects.filter(results__isnull=False).latest('date')
+        result = rev.results.first()
+        response = self.client.get(reverse('getchangestable'), {
+            'exe': result.executable_id, 'env': result.environment_id,
+            'rev': rev.commitid, 'tre': 10})
+        self.assertContains(response, 'data-ident="float.classic"')
+
     @override_settings(TIMELINE_GRID_REVISIONS=25)
     def test_grid_revisions_setting(self):
         response = self.client.get(reverse('timeline'))

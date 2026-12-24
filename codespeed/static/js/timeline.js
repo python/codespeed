@@ -735,7 +735,9 @@ function refreshContent() {
     var h = $("#content").height();
     $("#plotgrid").fadeOut("fast", function() {
         $(this).html(getLoadText("Loading...", h)).show();
-        $.getJSON("json/", getConfiguration(), render);
+        $.getJSON("json/", getConfiguration(), render).fail(function() {
+            $("#plotgrid").html(getLoadText("Error loading data", h));
+        });
     });
 }
 
@@ -769,6 +771,10 @@ function setValuesOfInputFields(params) {
         // backwards compat: a bare '<name>' permalink defaults to the classic
         benchmark = benchmark + ".classic";
         benchRadio = $("input:radio[name='benchmark']").filter("[value='" + benchmark + "']");
+    }
+    if (benchRadio.length === 0) {
+        // the server resolved the name to another suite
+        benchRadio = $("input:radio[name='benchmark']").filter("[value='" + defaults.benchmark + "']");
     }
     benchRadio.prop('checked', true);
     // reveal the suite accordion section that holds the selected benchmark
