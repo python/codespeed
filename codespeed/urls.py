@@ -9,7 +9,7 @@ urlpatterns = [
     # RSS for reports
     re_path(r'^feeds/latest/$', LatestEntries(), name='latest-results'),
     re_path(r'^feeds/latest_significant/$', LatestSignificantEntries(),
-        name='latest-significant-results'),
+            name='latest-significant-results'),
 ]
 
 urlpatterns += [

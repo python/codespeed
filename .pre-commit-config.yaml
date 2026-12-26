@@ -1,0 +1,7 @@
+repos:
+  - repo: https://github.com/PyCQA/flake8
+    rev: 1c7fec1973ed3a7c192dbe1e96906fbbd1dbe49e  # frozen: 7.5.0
+    hooks:
+      - id: flake8
+        # Configured in setup.cfg
+        files: ^(codespeed|speed_python|speed_pypy)/

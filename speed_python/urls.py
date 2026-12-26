@@ -1,11 +1,6 @@
-import os.path
-
 from django.conf import settings
 from django.urls import include, re_path
-from django.views.generic import RedirectView
 from django.contrib import admin
-
-admin.autodiscover()
 
 from . import views
 
