@@ -34,4 +34,10 @@ urls.Download = "https://github.com/python/codespeed/tags"
 urls.Homepage = "https://github.com/python/codespeed"
 
 [tool.setuptools.packages.find]
-exclude = [ "speed_python*", "speed_pypy*" ]
+include = [ "codespeed*" ]
+namespaces = false
+
+[tool.ruff]
+line-length = 89
+extend-exclude = [ "migrations" ]
+lint.select = [ "E", "F", "W" ]

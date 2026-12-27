@@ -1,7 +1,6 @@
 repos:
-  - repo: https://github.com/PyCQA/flake8
-    rev: 1c7fec1973ed3a7c192dbe1e96906fbbd1dbe49e  # frozen: 7.5.0
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339  # frozen: v0.17.8
     hooks:
-      - id: flake8
-        # Configured in .flake8
+      - id: ruff-check
         files: ^(codespeed|speed_python|speed_pypy)/

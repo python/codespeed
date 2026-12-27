@@ -1,5 +1,0 @@
-[flake8]
-# Matched against full paths too, so it also applies to the files pre-commit
-# passes by name.
-extend-exclude = */migrations/*
-max-line-length = 89
