@@ -1,0 +1,37 @@
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [ "setuptools>=77" ]
+
+[project]
+name = "codespeed"
+version = "0.13.0"
+description = "A web application to monitor and analyze the performance of your code"
+readme = "README.md"
+keywords = [ "benchmarking", "visualization" ]
+license = "LGPL-2.1-only"
+authors = [ { name = "Miquel Torres", email = "tobami@gmail.com" } ]
+requires-python = ">=3.10"
+classifiers = [
+  "Environment :: Web Environment",
+  "Framework :: Django",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
+]
+dependencies = [
+  "django",
+  "isodate",
+  "matplotlib",
+]
+urls.Download = "https://github.com/python/codespeed/tags"
+urls.Homepage = "https://github.com/python/codespeed"
+
+[tool.setuptools.packages.find]
+exclude = [ "speed_python*", "speed_pypy*" ]

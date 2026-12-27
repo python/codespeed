@@ -11,8 +11,8 @@ updates:
     cooldown:
       default-days: 14
 
-  # Covers requirements.txt, requirements-dev.txt, deploy-requirements.txt,
-  # setup.py and setup.cfg.
+  # Covers requirements.txt, requirements-dev.txt, deploy-requirements.txt
+  # and pyproject.toml.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
