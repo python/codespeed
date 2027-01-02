@@ -3,7 +3,9 @@ import copy
 import json
 from unittest import mock
 
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -698,3 +700,53 @@ class TestFeeds(TestCase):
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
         self.assertIn('<atom:link ', content)
+
+
+@override_settings(
+    DEF_ENVIRONMENT='env1',
+    DEF_BASELINES=[{'executable': 'myexe', 'revision': 'v1'}],
+    DEF_EXECUTABLES=[{'name': 'myexe', 'project': 'proj'}])
+class TestHistoricalDataQueries(TestCase):
+    """The view holds on to Result querysets and reads res.benchmark later, so
+    without select_related() it issues one query per result.
+    """
+
+    def setUp(self):
+        self.path = reverse('gethistoricaldata')
+        self.env = Environment.objects.create(name='env1')
+        self.project = Project.objects.create(name='proj',
+                                              default_branch='main')
+        self.branch = Branch.objects.create(name='main', project=self.project)
+        self.exe = Executable.objects.create(name='myexe',
+                                             project=self.project)
+        now = timezone.now()
+        self.revs = [
+            Revision.objects.create(
+                commitid='c%d' % i, branch=self.branch, project=self.project,
+                tag='v%d' % (i + 1), date=now - timedelta(days=3 - i))
+            for i in range(3)
+        ]
+
+    def add_benchmarks(self, count, offset=0):
+        for i in range(count):
+            bench = Benchmark.objects.create(name='bench%d' % (offset + i),
+                                             source='classic')
+            for rev in self.revs:
+                Result.objects.create(
+                    value=1.0, revision=rev, executable=self.exe,
+                    benchmark=bench, environment=self.env, date=rev.date)
+
+    def test_query_count_is_independent_of_the_number_of_benchmarks(self):
+        self.add_benchmarks(5)
+        with CaptureQueriesContext(connection) as few:
+            response = self.client.get(self.path)
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(len(few), 0)
+
+        self.add_benchmarks(20, offset=5)
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(self.path)
+        self.assertEqual(
+            len(many), len(few),
+            '%d queries for 25 benchmarks against %d for 5: the view queries '
+            'per result' % (len(many), len(few)))
