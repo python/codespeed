@@ -112,8 +112,7 @@ function clearZoom() {
 
 // The query string for the selection plus the current zoom, which is not sent
 // to the server.
-function getQuery() {
-    var config = getConfiguration();
+function getQuery(config, zoom) {
     // A start date replaces the "last N results" limit
     if (config.from) { delete config.revs; }
     if (zoom && zoom.x) {
@@ -126,7 +125,7 @@ function getQuery() {
 }
 
 function updateUrl() {
-    history.replaceState(null, '', getQuery());
+    history.replaceState(null, '', getQuery(getConfiguration(), zoom));
 }
 
 // Set the dates left open to the days of the results on screen, so that a
@@ -712,17 +711,20 @@ function render(data) {
         }
         $("#revisions").attr("disabled", true);
         $("#equidistant").attr("disabled", true);
+        var gridConfig = getConfiguration();
         for (var i = 0; i < data.timelines.length; i++) {
             var tl = data.timelines[i];
             var plotid = "plot_" + tl.benchmark_id;
-            var $div = $('<div id="' + plotid + '" class="miniplot"></div>');
-            $("#plotgrid").append($div);
-            $div.click(function() {
+            gridConfig.ben = $("#benchmark_" + tl.benchmark_id).val();
+            var $link = $('<a class="miniplot"></a>').attr({
+                id: plotid, href: getQuery(gridConfig), "aria-label": tl.benchmark
+            });
+            $("#plotgrid").append($link);
+            $link.click(function(e) {
+                if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
+                e.preventDefault();
                 var benchid = $(this).attr("id").slice(5);
-                $("#benchmark_" + benchid).prop('checked', true);
-                clearZoom();
-                updateUrl();
-                refreshContent();
+                $("#benchmark_" + benchid).prop('checked', true).change();
             });
             renderMiniplot(plotid, tl);
         }
